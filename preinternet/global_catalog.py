@@ -128,9 +128,43 @@ def create_dedup_candidate(db,left_id,right_id,confidence,reason,evidence,algori
     if not isinstance(evidence,(dict,list)) or not evidence: raise ValueError("evidence required")
     a,b=sorted((left_id,right_id)); cid=str(uuid.uuid5(uuid.NAMESPACE_URL,f"{a}:{b}:{algorithm_version}"))
     with db:
-        db.execute("""INSERT OR IGNORE INTO dedup_candidates VALUES(?,?,?,?,?,?,?,?,?,?)""",
+        db.execute("""INSERT OR IGNORE INTO dedup_candidates VALUES(?,?,?,?,?,?,?,?,?)""",
         (cid,a,b,algorithm_version,float(confidence),reason,json.dumps(evidence,sort_keys=True),"pending",utc_now()))
     return cid
+
+
+def global_search(db, query="", *, source_id=None, rights_status=None, resource_format=None,
+                  date_from=None, date_to=None, limit=50):
+    if not 1 <= limit <= 10000: raise ValueError("limit must be 1..10000")
+    clauses=[]; params=[]
+    if query:
+        clauses.append("(r.title LIKE ? OR r.description LIKE ? OR r.source_record_id LIKE ?)")
+        term=f"%{query.strip()}%"; params.extend((term,term,term))
+    if source_id: clauses.append("r.source_id=?"); params.append(source_id)
+    if rights_status: clauses.append("r.rights_status=?"); params.append(rights_status)
+    if date_from: clauses.append("r.published_at>=?"); params.append(date_from)
+    if date_to: clauses.append("r.published_at<=?"); params.append(date_to)
+    join=""
+    if resource_format:
+        join=" JOIN downloadable_resources d ON d.source_id=r.source_id AND d.source_record_id=r.source_record_id"
+        clauses.append("LOWER(d.format)=LOWER(?)"); params.append(resource_format.lstrip("."))
+    where=" WHERE "+" AND ".join(clauses) if clauses else ""
+    rows=db.execute("SELECT r.payload_json FROM source_records r"+join+where+
+                    " ORDER BY r.published_at IS NULL,r.published_at,r.source_id,r.source_record_id LIMIT ?",
+                    (*params,limit)).fetchall()
+    return [json.loads(row["payload_json"]) for row in rows]
+
+def export_csv(db, output: Path|str) -> int:
+    target=Path(output); target.parent.mkdir(parents=True,exist_ok=True)
+    count=0
+    with target.open("w",encoding="utf-8",newline="") as stream:
+        writer=csv.DictWriter(stream,fieldnames=["id","source_repository","title","description","url","platform","published_at","rights_status","provenance"])
+        writer.writeheader()
+        for row in db.execute("SELECT payload_json FROM source_records ORDER BY source_id,source_record_id"):
+            payload=json.loads(row["payload_json"])
+            writer.writerow({key:(json.dumps(payload.get(key),ensure_ascii=False) if isinstance(payload.get(key),(dict,list)) else payload.get(key)) for key in writer.fieldnames})
+            count+=1
+    return count
 
 def file_sha256(path: Path) -> str:
     digest=hashlib.sha256()
