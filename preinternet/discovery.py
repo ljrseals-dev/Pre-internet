@@ -80,6 +80,9 @@ class DiscoveryStore:
                 self.db.execute("INSERT INTO discovery_checkpoints VALUES(?,?,?) ON CONFLICT(source_id) DO UPDATE SET checkpoint_json=excluded.checkpoint_json,updated_at=excluded.updated_at",(source_id,encoded,now))
                 self.db.execute("INSERT INTO checkpoint_history(job_id,source_id,checkpoint_json,committed_at,record_count) VALUES(?,?,?,?,?)",(job_id,source_id,encoded,now,len(records)))
             self.db.execute("UPDATE discovery_jobs SET records_seen=records_seen+?,pages_committed=pages_committed+1 WHERE job_id=?",(len(records),job_id))
+    def job(self,job_id):
+        row=self.db.execute("SELECT * FROM discovery_jobs WHERE job_id=?",(job_id,)).fetchone()
+        return dict(row) if row else None
     def finish_job(self,job_id,status,error=None):
         with self.db: self.db.execute("UPDATE discovery_jobs SET status=?,finished_at=?,error=? WHERE job_id=?",(status,utc_now(),error,job_id))
 
