@@ -35,7 +35,8 @@ Modern web-scale crawls (Common Crawl, Wayback from ~1996) are out of scope here
 - Use [schemas/early_internet_metadata.json](schemas/early_internet_metadata.json) for record structure.
 - See [examples/sample_records.jsonl](examples/sample_records.jsonl) for examples (the Usenet row is explicitly a placeholder).
 - Source inventories are in `sources/`.
-- Read [docs/ACQUISITION.md](docs/ACQUISITION.md) for the working acquisition CLI and safety model.
+- Read [docs/ACQUISITION.md](docs/ACQUISITION.md) for the acquisition CLI and safety model.
+- Read [docs/HISTORICAL_ADAPTERS.md](docs/HISTORICAL_ADAPTERS.md) for Internet Archive discovery, scanned-file catalogs, Usenet mbox normalization and Gopher menu parsing.
 
 Install locally with Python 3.10+:
 
@@ -48,6 +49,9 @@ Discover historical RFC metadata (metadata only; no RFC text is downloaded):
 
 ```sh
 python -m preinternet.cli discover-rfcs --cutoff-year 1996 --output data/manifests/rfcs.jsonl
+
+# Search Internet Archive metadata for an operator-selected historical collection
+python -m preinternet.cli discover-ia --query 'identifier:utzoo*' --rows 100
 ```
 
 After reviewing rights for each source, create an approved manifest and acquire from an explicitly allowlisted HTTPS host:
