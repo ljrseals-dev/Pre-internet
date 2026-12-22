@@ -1,4 +1,4 @@
-import tempfile, unittest
+import json, tempfile, unittest
 from pathlib import Path
 from preinternet.adapters import SourceAdapter, SourcePage
 from preinternet.discovery import DiscoveryStore, DiscoveryRunner, parse_date_precision
@@ -25,6 +25,16 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(parse_date_precision("1969-04-07")["precision"],"day")
         self.assertEqual(parse_date_precision(None)["precision"],"unknown")
         self.assertEqual(self.store.db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0],2)
+    def test_legacy_rights_values_are_preserved_but_not_approved(self):
+        payload={"id":"legacy-1","rights_status":"public_domain","provenance":{"source_url":"https://example.org"}}
+        with self.store.db:
+            self.store.db.execute("""INSERT INTO source_records(source_id,source_record_id,rights_status,download_status,ocr_status,payload_json,first_seen_at,last_seen_at)
+            VALUES(?,?,?,?,?,?,?,?)""",("legacy","legacy-1","public_domain","pending","not_processed",json.dumps(payload),"2020-01-01","2020-01-01"))
+        self.store.migrate()
+        row=self.store.db.execute("SELECT rights_status,payload_json FROM source_records WHERE source_id=? AND source_record_id=?",("legacy","legacy-1")).fetchone()
+        self.assertEqual(row["rights_status"],"review_required")
+        self.assertEqual(json.loads(row["payload_json"])["legacy_rights_status"],"public_domain")
+
     def test_dry_run_is_offline(self):
         runner=DiscoveryRunner(self.store,{"fake":FakeAdapter()})
         self.assertEqual(runner.run("fake",{})["status"],"dry_run")
