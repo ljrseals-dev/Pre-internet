@@ -3,63 +3,31 @@
   "$id": "https://example.com/schemas/early-internet-historical-layer/metadata.json",
   "title": "Early Internet / Pre-Web Metadata Record",
   "type": "object",
-  "required": [
-    "id",
-    "url",
-    "source_repository",
-    "platform",
-    "content_type",
-    "first_seen",
-    "last_seen",
-    "download_status",
-    "ocr_status",
-    "rights_status",
-    "provenance"
-  ],
+  "required": ["id", "url", "source_repository", "platform", "content_type", "first_seen", "last_seen", "download_status", "ocr_status", "rights_status", "provenance"],
   "properties": {
-    "id": { "type": "string" },
+    "id": { "type": "string", "minLength": 1 },
     "domain": { "type": ["string", "null"] },
-    "url": { "type": "string" },
-    "canonical_url": { "type": ["string", "null"] },
-    "source_repository": {
-      "type": "string",
-      "description": "e.g. rfc-editor, utzoo, cern-first-site, slac-archives, digibarn-arpanet, gopherbot-2007"
-    },
-    "platform": {
-      "type": "string",
-      "enum": [
-        "rfc",
-        "usenet",
-        "gopher",
-        "website",
-        "arpanet-document",
-        "mailing-list",
-        "other"
-      ]
-    },
+    "url": { "type": "string", "format": "uri" },
+    "canonical_url": { "type": ["string", "null"], "format": "uri" },
+    "source_repository": { "type": "string", "minLength": 1 },
+    "platform": { "type": "string", "enum": ["rfc", "usenet", "gopher", "website", "arpanet-document", "mailing-list", "other"] },
     "content_type": { "type": "string" },
     "mime_type": { "type": ["string", "null"] },
     "language": { "type": ["string", "null"] },
     "title": { "type": ["string", "null"] },
     "description": { "type": ["string", "null"] },
-    "file_size_bytes": { "type": ["integer", "null"] },
-    "content_hash": { "type": ["string", "null"] },
+    "file_size_bytes": { "type": ["integer", "null"], "minimum": 0 },
+    "content_hash": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+    "hash_algorithm": { "type": ["string", "null"], "enum": ["sha256", null] },
+    "artifact_path": { "type": ["string", "null"] },
+    "acquired_at": { "type": ["string", "null"], "format": "date-time" },
     "first_seen": { "type": "string", "format": "date-time" },
     "last_seen": { "type": "string", "format": "date-time" },
     "published_at": { "type": ["string", "null"], "format": "date-time" },
     "crawl_date": { "type": ["string", "null"], "format": "date-time" },
-    "download_status": {
-      "type": "string",
-      "enum": ["pending", "downloaded", "blocked", "unavailable", "skipped"]
-    },
-    "ocr_status": {
-      "type": "string",
-      "enum": ["not_processed", "processed", "failed", "not_applicable"]
-    },
-    "rights_status": {
-      "type": "string",
-      "enum": ["unknown", "public_domain", "permissive", "restricted", "blocked"]
-    },
+    "download_status": { "type": "string", "enum": ["pending", "downloaded", "blocked", "unavailable", "skipped"] },
+    "ocr_status": { "type": "string", "enum": ["not_processed", "processed", "failed", "not_applicable"] },
+    "rights_status": { "type": "string", "enum": ["unknown", "public_domain", "permissive", "restricted", "blocked"] },
     "is_duplicate": { "type": "boolean" },
     "duplicate_of": { "type": ["string", "null"] },
     "social_metadata": {
@@ -81,18 +49,19 @@
       "type": "object",
       "required": ["source_url"],
       "properties": {
-        "source_url": { "type": "string" },
+        "source_url": { "type": "string", "format": "uri" },
         "captured_by": { "type": ["string", "null"] },
         "license": { "type": ["string", "null"] },
-        "notes": { "type": ["string", "null"] }
+        "notes": { "type": ["string", "null"] },
+        "acquisition_method": { "type": ["string", "null"] },
+        "acquisition_tool": { "type": ["string", "null"] },
+        "http_status": { "type": ["integer", "null"] },
+        "content_type_header": { "type": ["string", "null"] },
+        "acquisition_error": { "type": ["string", "null"] }
       },
       "additionalProperties": true
     },
-    "extra": {
-      "type": "object",
-      "additionalProperties": true,
-      "description": "RFC number, ARPANET host details, Gopher selector, etc."
-    }
+    "extra": { "type": "object", "additionalProperties": true, "description": "RFC number, ARPANET host details, Gopher selector, etc." }
   },
   "additionalProperties": false
 }
