@@ -22,7 +22,7 @@ class WikidataDumpTests(unittest.TestCase):
         rows=[{"id":"Q10","labels":{"en":{"value":"Ten"}}},{"id":"Q11","labels":{"en":{"value":"Eleven"}}}]
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"entities.jsonl"
-            path.write_text("".join(json.dumps(row)+"\\n" for row in rows),encoding="utf-8")
+            path.write_text("".join(json.dumps(row)+"\n" for row in rows),encoding="utf-8")
             store=DiscoveryStore(Path(tmp)/"catalog.sqlite")
             try:
                 first=import_wikidata_dump(store,path,limit=1,batch_size=1)
