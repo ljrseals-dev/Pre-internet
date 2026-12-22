@@ -41,9 +41,12 @@ def normalize_dump_entity(entity: dict) -> dict:
     label=labels.get("en",{}).get("value") if isinstance(labels.get("en"),dict) else None
     description=descriptions.get("en",{}).get("value") if isinstance(descriptions.get("en"),dict) else None
     return {"id":qid,"url":f"https://www.wikidata.org/entity/{qid}","title":label,
-            "description":description,"platform":"wikidata-dump","rights_status":"metadata_only",
+            "description":description,"modified_at":entity.get("modified"),
+            "platform":"wikidata-dump","rights_status":"metadata_only",
             "extra":{"qid":qid,"lastrevid":entity.get("lastrevid"),"modified":entity.get("modified"),
-                     "type":entity.get("type"),"aliases":entity.get("aliases",{}),
+                     "type":entity.get("type"),"labels":labels,"descriptions":descriptions,
+                     "aliases":entity.get("aliases",{}),"claims":entity.get("claims",{}),
+                     "sitelinks":entity.get("sitelinks",{}),
                      "claims_count":len(entity.get("claims") or {})},
             "provenance":{"source_url":"https://dumps.wikimedia.org/wikidatawiki/entities/",
                           "source_record_url":f"https://www.wikidata.org/entity/{qid}"}}
