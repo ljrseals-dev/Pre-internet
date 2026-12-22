@@ -24,7 +24,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(parse_date_precision("1969-04")["precision"],"month")
         self.assertEqual(parse_date_precision("1969-04-07")["precision"],"day")
         self.assertEqual(parse_date_precision(None)["precision"],"unknown")
-        self.assertEqual(self.store.db.execute("undefined").fetchone()[0],2)
+        self.assertEqual(self.store.db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0],3)
     def test_legacy_rights_values_are_preserved_but_not_approved(self):
         payload={"id":"legacy-1","rights_status":"public_domain","provenance":{"source_url":"https://example.org"}}
         with self.store.db:
