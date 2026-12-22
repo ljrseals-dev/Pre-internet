@@ -101,7 +101,7 @@ Migration 3 adds canonical entities and identifiers, website capture records, do
 Examples:
 
 ```sh
-# Common Crawl capture metadata only; use a real crawl ID and URL pattern.
+# List current Common Crawl collection IDs (network requires explicit authorization).\npreinternet sources collections --execute\n\n# Common Crawl capture metadata only; use a real crawl ID and URL pattern.
 preinternet discover run common-crawl --crawl-id CC-MAIN-2025-43 --url-pattern 'example.org/*' --limit 100 --execute
 
 # Bounded Wikidata entity search.
