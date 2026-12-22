@@ -1,4 +1,4 @@
-import json, tempfile, unittest
+import json,tempfile,unittest
 from pathlib import Path
 from preinternet.catalog import Catalog
 
@@ -11,7 +11,7 @@ def row(title="Host Software"):
 class CatalogTests(unittest.TestCase):
     def test_import_search_export(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d); source=p/"in.jsonl"; source.write_text(json.dumps(row())+"\\n")
+            p=Path(d); source=p/"in.jsonl"; source.write_text(json.dumps(row())+"\n")
             with Catalog(p/"catalog.sqlite") as c:
                 self.assertEqual(c.import_jsonl(source),1); self.assertEqual(c.count(),1)
                 self.assertEqual(c.search("networking")[0]["id"],"rfc-1")
@@ -21,8 +21,8 @@ class CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d); source=p/"in.jsonl"
             with Catalog(p/"catalog.sqlite") as c:
-                source.write_text(json.dumps(row("Old"))+"\\n"); c.import_jsonl(source)
-                source.write_text(json.dumps(row("Updated"))+"\\n"); c.import_jsonl(source)
+                source.write_text(json.dumps(row("Old"))+"\n"); c.import_jsonl(source)
+                source.write_text(json.dumps(row("Updated"))+"\n"); c.import_jsonl(source)
                 self.assertEqual(c.count(),1); self.assertEqual(c.search("Updated")[0]["title"],"Updated")
     def test_checkpoint_round_trip(self):
         with tempfile.TemporaryDirectory() as d:
@@ -33,9 +33,8 @@ class CatalogTests(unittest.TestCase):
     def test_bad_provenance_rolls_back(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d); bad=row(); bad["provenance"]={}
-            source=p/"bad.jsonl"; source.write_text(json.dumps(bad)+"\\n")
+            source=p/"bad.jsonl"; source.write_text(json.dumps(bad)+"\n")
             with Catalog(p/"catalog.sqlite") as c:
                 with self.assertRaises(ValueError): c.import_jsonl(source)
                 self.assertEqual(c.count(),0)
-
 if __name__=="__main__": unittest.main()
