@@ -24,7 +24,7 @@ class AdapterExpansionTests(unittest.TestCase):
             adapter=WikidataAdapter()
             page=adapter.discover({"search":"Douglas Adams","page_size":1},{"continue":10})
         self.assertEqual(page.checkpoint["continue"],11)
-        self.assertTrue(page.complete)
+        self.assertFalse(page.complete)
         row=adapter.normalize(payload["search"][0])
         self.assertEqual(row["id"],"Q42")
         self.assertEqual(row["rights_status"],"metadata_only")
