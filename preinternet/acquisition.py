@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 USER_AGENT = "PreInternet-Historical-Corpus/0.1 (+https://github.com/ljrseals-dev/Pre-internet)"
-ALLOWED_RIGHTS = {"public_domain", "permissive"}
+ALLOWED_RIGHTS = {"approved", "public_domain_verified", "license_verified"}
 
 
 class AcquisitionError(Exception):
@@ -90,8 +90,13 @@ def acquire_record(
     download. Existing objects are verified before reuse.
     """
     rights = record.get("rights_status", "unknown")
-    if rights not in ALLOWED_RIGHTS and not (allow_unknown_rights and rights == "unknown"):
+    if allow_unknown_rights:
+        raise AcquisitionError("The legacy unknown-rights acquisition override is disabled")
+    if rights not in ALLOWED_RIGHTS:
         raise AcquisitionError(f"Rights status {rights!r} is not approved for download")
+    decision = record.get("rights_decision")
+    if not isinstance(decision, dict) or decision.get("status") != rights or not decision.get("reviewer") or not decision.get("evidence"):
+        raise AcquisitionError("A matching, evidence-backed rights decision is required for acquisition")
     url = record.get("url", "")
     validate_url(url, allowed_hosts)
     started = utc_now()

@@ -71,3 +71,22 @@ Exports can later feed 5-Senses-Training and other research collections. The cla
 ## License
 
 The repository's own code and documentation are MIT licensed. Individual third-party documents, scans, photographs, websites, software, and datasets retain their own rights and terms.
+
+
+## Unified source discovery (PRE-INTERNET-REBUILD-02)
+
+A shared adapter contract and resumable discovery runner are now available for RFC Editor and Internet Archive metadata. The machine-readable registry is packaged at `preinternet/source_registry.json`; registry entries distinguish implemented/partial/planned/blocked states.
+
+```sh
+python -m preinternet.cli sources list
+python -m preinternet.cli catalog migrate
+python -m preinternet.cli discover run rfc-editor --limit 500
+python -m preinternet.cli discover run rfc-editor --limit 500 --execute
+python -m preinternet.cli discover run internet-archive --query 'identifier:utzoo*' --limit 100 --execute
+```
+
+Discovery is dry-run by default. Network access requires the explicit `--execute` flag. The runner persists each page and its checkpoint in one transaction, retains source provenance, and resumes from the last committed checkpoint. Discovery never downloads archive files.
+
+See [the adapter contract](docs/ADAPTER_CONTRACT.md), [discovery operations](docs/DISCOVERY_ENGINE.md), [metadata schema](docs/METADATA_SCHEMA.md), [rights policy](docs/RIGHTS_AND_LICENSING.md), and [operations](docs/OPERATIONS.md).
+
+Common Crawl and Wikidata are registered as planned feasibility targets, not implemented adapters. This increment does not claim billion-record scalability or full cursor/ETag/time-window synchronization.
