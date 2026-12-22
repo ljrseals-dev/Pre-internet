@@ -172,7 +172,7 @@ def import_wikidata_dump(store, path: Path|str, *, limit=10000, batch_size=100, 
                 batch=[]
             if seen>=limit: break
         if batch:
-            store.persist_page(job_id,source_id,batch,{**snapshot,"offset":last_offset,"line_number":last_line})
+            store.persist_page(job_id,source_id,batch,{**snapshot,"offset":last_offset,"line_number":last_line},checkpoint_key=checkpoint_key)
         status="bounded" if seen>=limit else "completed"
         store.finish_job(job_id,status)
         return {"job_id":job_id,"source_id":source_id,"status":status,"records_seen":seen,
