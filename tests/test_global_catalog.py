@@ -28,6 +28,11 @@ class GlobalCatalogTests(unittest.TestCase):
         self.assertTrue(capture); self.assertTrue(resource); self.assertTrue(candidate)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM website_captures").fetchone()[0],1)
         self.assertEqual(self.db.execute("SELECT rights_status FROM downloadable_resources").fetchone()[0],"unknown")
+
+    def test_approved_resource_rights_require_evidence(self):
+        resource={"source_id":"ia","source_record_id":"r","original_url":"https://archive.org/download/x.pdf",
+                  "rights_status":"approved","provenance":{"source_url":"https://archive.org/"}}
+        with self.assertRaises(ValueError): add_downloadable_resource(self.db,resource)
     def test_streaming_jsonl_import_and_search(self):
         path=Path(self.tmp.name)/"records.jsonl"
         row={"id":"r1","source_repository":"rfc-editor","url":"https://www.rfc-editor.org/rfc/rfc1.txt",
