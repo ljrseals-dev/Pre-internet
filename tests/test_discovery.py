@@ -24,7 +24,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(parse_date_precision("1969-04")["precision"],"month")
         self.assertEqual(parse_date_precision("1969-04-07")["precision"],"day")
         self.assertEqual(parse_date_precision(None)["precision"],"unknown")
-        self.assertEqual(self.store.db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0],2)
+        self.assertEqual(self.store.db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0],3)
     def test_legacy_rights_values_are_preserved_but_not_approved(self):
         payload={"id":"legacy-1","rights_status":"public_domain","provenance":{"source_url":"https://example.org"}}
         with self.store.db:
@@ -67,7 +67,9 @@ class DiscoveryTests(unittest.TestCase):
         result=runner.run("fake",{},limit=3,dry_run=False,network_authorized=True)
         self.assertEqual(result["status"],"bounded")
         self.assertEqual(result["records_seen"],2)
-        self.assertEqual(self.store.checkpoint("fake"),{"offset":2})
+        import hashlib
+        fingerprint=hashlib.sha256(json.dumps({},sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        self.assertEqual(self.store.checkpoint("fake",f"fake:{fingerprint}"),{"offset":2})
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM source_records WHERE source_id='fake'").fetchone()[0],2)
 
     def test_failed_persistence_does_not_advance_checkpoint(self):

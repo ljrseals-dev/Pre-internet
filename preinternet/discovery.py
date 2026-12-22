@@ -52,6 +52,8 @@ class DiscoveryStore:
         with self.db:
             self.db.executescript(MIGRATION_2)
             self.db.execute("INSERT OR IGNORE INTO schema_migrations VALUES (?,?)",(2,utc_now()))
+            from .global_catalog import migrate_global_schema
+            migrate_global_schema(self.db)
             valid=tuple(sorted(RIGHTS_STATES))
             placeholders=",".join("?" for _ in valid)
             legacy=self.db.execute(f"SELECT source_id,source_record_id,rights_status,payload_json FROM source_records WHERE rights_status NOT IN ({placeholders})",valid).fetchall()
@@ -61,14 +63,15 @@ class DiscoveryStore:
                 payload["rights_status"]="review_required"
                 self.db.execute("UPDATE source_records SET rights_status=?,payload_json=? WHERE source_id=? AND source_record_id=?",
                                 ("review_required",json.dumps(payload,ensure_ascii=False,sort_keys=True),row["source_id"],row["source_record_id"]))
-    def checkpoint(self,source_id):
-        row=self.db.execute("SELECT checkpoint_json FROM discovery_checkpoints WHERE source_id=?",(source_id,)).fetchone()
+    def checkpoint(self,source_id,scope=None):
+        key=scope or source_id
+        row=self.db.execute("SELECT checkpoint_json FROM discovery_checkpoints WHERE source_id=?",(key,)).fetchone()
         return json.loads(row["checkpoint_json"]) if row else None
     def start_job(self,source_id,query):
         job=str(uuid.uuid4())
         with self.db: self.db.execute("INSERT INTO discovery_jobs(job_id,source_id,status,query_json,started_at) VALUES (?,?,?,?,?)",(job,source_id,"running",json.dumps(dict(query),sort_keys=True),utc_now()))
         return job
-    def persist_page(self,job_id,source_id,records,checkpoint):
+    def persist_page(self,job_id,source_id,records,checkpoint,checkpoint_key=None):
         now=utc_now()
         with self.db:
             for record in records:
@@ -80,6 +83,9 @@ class DiscoveryStore:
                 if not isinstance(provenance,dict) or not provenance.get("source_url"): raise ValueError("provenance.source_url required")
                 rights=record.get("rights_status","unknown")
                 if rights not in RIGHTS_STATES: raise ValueError("invalid rights status")
+                decision=record.get("rights_decision") or {}
+                if rights in {"approved","public_domain_verified","license_verified"} and (decision.get("status")!=rights or not decision.get("reviewer") or not decision.get("evidence")):
+                    raise ValueError("approved or verified rights require a matching evidence-backed rights_decision")
                 old=self.db.execute("SELECT first_seen_at FROM source_records WHERE source_id=? AND source_record_id=?",(source_id,rid)).fetchone()
                 first=old["first_seen_at"] if old else now
                 self.db.execute("""INSERT INTO source_records(source_id,source_record_id,title,description,platform,published_at,rights_status,download_status,ocr_status,payload_json,first_seen_at,last_seen_at)
@@ -89,14 +95,31 @@ class DiscoveryStore:
                     self.db.execute("DELETE FROM source_records_fts WHERE source_id=? AND source_record_id=?",(source_id,rid))
                     self.db.execute("INSERT INTO source_records_fts VALUES(?,?,?,?)",(source_id,rid,record.get("title") or "",record.get("description") or ""))
                 extra=record.get("extra") or {}
-                for date_kind in ("created_at","published_at","captured_at","digitized_at","ingested_at"):
+                for date_kind in ("created_at","published_at","captured_at","digitized_at","modified_at","ingested_at"):
                     if date_kind not in record and f"{date_kind}_original" not in extra: continue
                     date=parse_date_precision(extra.get(f"{date_kind}_original") or record.get(date_kind))
                     self.db.execute("""INSERT INTO normalized_dates VALUES(?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id,date_kind) DO UPDATE SET original_value=excluded.original_value,precision=excluded.precision,start_value=excluded.start_value,end_value=excluded.end_value""",
                     (source_id,rid,date_kind,date["original"],date["precision"],date["start"],date["end"]))
+                if source_id=="common-crawl" and extra.get("warc_filename"):
+                    from .global_catalog import add_website_capture
+                    add_website_capture(self.db,{"source_id":source_id,"source_record_id":rid,
+                        "original_url":record["url"],"captured_at":extra.get("timestamp_raw") or record.get("captured_at") or "",
+                        "crawl_id":extra.get("crawl_id") or "unknown","mime_type":extra.get("mime_type"),
+                        "http_status":int(extra["http_status"]) if str(extra.get("http_status","")).isdigit() else None,
+                        "digest":extra.get("digest"),"warc_filename":extra.get("warc_filename"),
+                        "warc_offset":extra.get("warc_offset"),"warc_length":extra.get("warc_length"),
+                        "provenance":record["provenance"]})
+                if source_id in {"wikidata","wikidata-dump"}:
+                    from .global_catalog import upsert_entity
+                    entity_data=extra.get("entity_data") or {}
+                    entity_type="wikidata_property" if extra.get("type")=="property" or entity_data.get("type")=="property" else "wikidata_item"
+                    entity_id=upsert_entity(self.db,entity_type,record,entity_id=rid)
+                    self.db.execute("INSERT OR IGNORE INTO entity_identifiers(namespace,identifier,entity_id,source_id,evidence_json) VALUES(?,?,?,?,?)",
+                                    ("wikidata_entity_id",rid,entity_id,source_id,json.dumps(record.get("provenance",{}),sort_keys=True)))
             if checkpoint is not None:
                 encoded=json.dumps(checkpoint,sort_keys=True)
-                self.db.execute("INSERT INTO discovery_checkpoints VALUES(?,?,?) ON CONFLICT(source_id) DO UPDATE SET checkpoint_json=excluded.checkpoint_json,updated_at=excluded.updated_at",(source_id,encoded,now))
+                key=checkpoint_key or source_id
+                self.db.execute("INSERT INTO discovery_checkpoints VALUES(?,?,?) ON CONFLICT(source_id) DO UPDATE SET checkpoint_json=excluded.checkpoint_json,updated_at=excluded.updated_at",(key,encoded,now))
                 self.db.execute("INSERT INTO checkpoint_history(job_id,source_id,checkpoint_json,committed_at,record_count) VALUES(?,?,?,?,?)",(job_id,source_id,encoded,now,len(records)))
             self.db.execute("UPDATE discovery_jobs SET records_seen=records_seen+?,pages_committed=pages_committed+1 WHERE job_id=?",(len(records),job_id))
     def record_rights_decision(self,source_id,record_id,status,evidence,reviewer,supersedes=None):
@@ -143,13 +166,18 @@ class DiscoveryRunner:
             with self.store.db: self.store.db.execute("UPDATE discovery_jobs SET status=?,finished_at=NULL,error=NULL WHERE job_id=?",("running",job))
         else:
             job=self.store.start_job(source_id,query)
-        checkpoint=self.store.checkpoint(source_id)
+        import hashlib
+        query_fingerprint=hashlib.sha256(json.dumps(dict(query),sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        checkpoint_key=f"{source_id}:{query_fingerprint}"
+        checkpoint=self.store.checkpoint(source_id,checkpoint_key)
         started=time.monotonic(); seen=0; complete=False
         try:
             while seen<limit and not complete and time.monotonic()-started<max_runtime:
                 page=None
                 for attempt in range(retry_limit+1):
-                    try: page=adapter.discover(query,checkpoint); break
+                    try:
+                        request_query=dict(query); request_query["_remaining_limit"]=limit-seen
+                        page=adapter.discover(request_query,checkpoint); break
                     except Exception:
                         if attempt==retry_limit: raise
                         time.sleep(min(2**attempt,30))
@@ -163,7 +191,7 @@ class DiscoveryRunner:
                     record["provenance"]=dict(record.get("provenance") or {})
                     record["provenance"].update({"discovery_job_id":job,"discovered_at":utc_now(),"source_api_version":adapter.api_version,"normalization_version":1,"source_checkpoint":checkpoint})
                     normalized.append(record)
-                self.store.persist_page(job,source_id,normalized,page.checkpoint)
+                self.store.persist_page(job,source_id,normalized,page.checkpoint,checkpoint_key=checkpoint_key)
                 seen+=len(normalized); checkpoint=page.checkpoint; complete=page.complete or not page.records
                 if request_delay and not complete: time.sleep(request_delay)
             status="completed" if complete else "bounded"

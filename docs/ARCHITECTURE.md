@@ -64,3 +64,12 @@ The adapter contract is implemented in `preinternet/adapters.py`; the bounded ru
 The registry is machine-readable. RFC Editor and Internet Archive are partial; Common Crawl and Wikidata remain planned. The RFC adapter currently refetches the full XML index before slicing offset pages. Internet Archive pagination uses page numbers and short-page termination; exact total-count/snapshot consistency is not yet tracked.
 
 The rights decision ledger is append-only and evidence-backed. Unknown rights acquisition bypasses are disabled. The downloader requires a matching decision object with reviewer and evidence; restricted/prohibited decisions cannot be superseded by an approval. The new migration is additive; legacy source records and their original payloads are retained.
+
+
+## PRE-INTERNET-REBUILD-03: global metadata layer
+
+The common adapter registry now includes Common Crawl CDXJ and Wikidata entity search. Common Crawl captures persist to the separate `website_captures` table, retaining crawl ID, URL, timestamp, digest and WARC locator. Wikidata records persist as canonical `wikidata_item` entities with QID identifier mappings. A local JSONL/bzip2 dump reader supports bounded streaming with uncompressed-offset checkpoints.
+
+Schema migration 3 adds canonical entities, external identifiers, entity relationships, website captures, downloadable resources, deduplication candidates, ingestion jobs and rejected-record quarantine. JSONL and CSV imports are line-streamed. Search adds source, rights, platform, date and resource-format predicates. Search ranking/FTS unification and a distributed backend are not included.
+
+Common Crawl and Wikidata remain partial acceptance states until live pagination, source restrictions, dump snapshot checksums and source-specific rights mapping are validated. No remote dump downloader, archive payload downloader, OCR executor or billion-record scalability claim is introduced.

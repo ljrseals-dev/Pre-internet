@@ -10,6 +10,7 @@ from .gopher import parse_gopher_menu
 from .internet_archive import discover_items,discover_scanned_files
 from .rfc import discover_rfcs
 from .usenet import parse_mbox
+from .global_catalog import (add_downloadable_resource, export_csv, global_search, import_wikidata_dump, iter_jsonl, streaming_import)
 
 def load_jsonl(path:Path)->list[dict[str,Any]]:
     records=[]
@@ -53,7 +54,6 @@ def parser()->argparse.ArgumentParser:
     acquire.add_argument("--yes",action="store_true",help="Confirm network acquisition")
     verify=commands.add_parser("verify",help="Verify downloaded artifacts against SHA-256 manifest entries")
     verify.add_argument("manifest",type=Path); verify.add_argument("--root",type=Path,default=Path("."))
-    report=commands.add_parser("report",help="Summarize manifest acquisition states"); report.add_argument("manifest",type=Path)
 
     catalog=commands.add_parser("catalog",help="Import, search and export the local SQLite metadata catalog")
     sub=catalog.add_subparsers(dest="catalog_command",required=True)
@@ -61,7 +61,7 @@ def parser()->argparse.ArgumentParser:
     imp.add_argument("file",type=Path); imp.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     search=sub.add_parser("search",help="Search catalog metadata")
     search.add_argument("query",nargs="?",default=""); search.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
-    search.add_argument("--source"); search.add_argument("--rights"); search.add_argument("--platform"); search.add_argument("--limit",type=int,default=50)
+    search.add_argument("--source"); search.add_argument("--rights"); search.add_argument("--platform"); search.add_argument("--format"); search.add_argument("--date-from"); search.add_argument("--date-to"); search.add_argument("--limit",type=int,default=50)
     migrate=sub.add_parser("migrate",help="Apply additive catalog schema migrations")
     migrate.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     validate=sub.add_parser("validate",help="Check catalog integrity and rights vocabulary")
@@ -72,15 +72,18 @@ def parser()->argparse.ArgumentParser:
     sources=commands.add_parser("sources",help="Inspect registered historical metadata sources")
     source_sub=sources.add_subparsers(dest="sources_command",required=True)
     source_sub.add_parser("list",help="List source registry entries")
+    collections=source_sub.add_parser("collections",help="Discover official Common Crawl collection IDs")
+    collections.add_argument("--execute",action="store_true",help="Authorize the network request; default is dry-run")
     inspect=source_sub.add_parser("inspect",help="Inspect one source")
     inspect.add_argument("source_id")
     discovery=commands.add_parser("discover",help="Run and inspect resumable metadata discovery jobs")
     discovery_sub=discovery.add_subparsers(dest="discover_command",required=True)
     run=discovery_sub.add_parser("run")
     run.add_argument("source_id"); run.add_argument("--limit",type=int,default=500)
-    run.add_argument("--runtime",type=float,default=60); run.add_argument("--page-size",type=int,default=100)
+    run.add_argument("--runtime",type=float,default=60); run.add_argument("--page-size",type=int,default=20)
     run.add_argument("--delay",type=float); run.add_argument("--retry-limit",type=int,default=3)
     run.add_argument("--query"); run.add_argument("--cutoff-year",type=int,default=1996)
+    run.add_argument("--crawl-id"); run.add_argument("--url-pattern"); run.add_argument("--language",default="en")
     run.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     run.add_argument("--dry-run",action="store_true",default=True,help="Validate only; this is the default")
     run.add_argument("--execute",action="store_true",help="Authorize network discovery")
@@ -100,18 +103,87 @@ def parser()->argparse.ArgumentParser:
     reports_sub.add_parser("sources")
     report_discovery=reports_sub.add_parser("discovery"); report_discovery.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     report_manifest=reports_sub.add_parser("manifest"); report_manifest.add_argument("manifest",type=Path)
+    for report_name in ("resources","coverage","ingestion"):
+        item=reports_sub.add_parser(report_name); item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
 
-    return root
+
+    imports=commands.add_parser("import",help="Stream external metadata into the catalog")
+    import_sub=imports.add_subparsers(dest="import_command",required=True)
+    for fmt in ("jsonl","csv"):
+        item=import_sub.add_parser(fmt); item.add_argument("file",type=Path)
+        item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    dump=import_sub.add_parser("wikidata-dump",help="Stream a local official Wikidata JSONL or .bz2 entity dump")
+    dump.add_argument("file",type=Path); dump.add_argument("--limit",type=int,default=10000)
+    dump.add_argument("--batch-size",type=int,default=100); dump.add_argument("--job-id")
+    dump.add_argument("--execute",action="store_true",help="Authorize local dump processing; default is dry-run")
+    dump.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    exports=commands.add_parser("export",help="Export catalog metadata")
+    export_sub=exports.add_subparsers(dest="export_command",required=True)
+    for fmt in ("jsonl","csv"):
+        item=export_sub.add_parser(fmt); item.add_argument("output",type=Path)
+        item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    resources=commands.add_parser("resources",help="Inspect the downloadable-resource metadata index")
+    resource_sub=resources.add_subparsers(dest="resources_command",required=True)
+    rindex=resource_sub.add_parser("index"); rindex.add_argument("manifest",type=Path); rindex.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    rlist=resource_sub.add_parser("list"); rlist.add_argument("--format"); rlist.add_argument("--rights")
+    rlist.add_argument("--limit",type=int,default=100); rlist.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    rinspect=resource_sub.add_parser("inspect"); rinspect.add_argument("resource_id")
+    rinspect.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+\n    return root
 
 def main(argv:list[str]|None=None)->int:
     args=parser().parse_args(argv)
     try:
 
+        if args.command=="import":
+            with DiscoveryStore(args.db) as store:
+                if args.import_command in {"jsonl","csv"}:
+                    result=streaming_import(store,args.file,args.import_command)
+                else:
+                    if not args.file.is_file(): raise ValueError("Wikidata dump file does not exist")
+                    if not args.execute:
+                        result={"status":"dry_run","file":str(args.file),"size_bytes":args.file.stat().st_size,"limit":args.limit,"network_requested":False}
+                    else:
+                        result=import_wikidata_dump(store,args.file,limit=args.limit,batch_size=args.batch_size,resume_job_id=args.job_id)
+            print(json.dumps(result,indent=2,sort_keys=True)); return 0
+        if args.command=="export":
+            with DiscoveryStore(args.db) as store:
+                if args.export_command=="csv": count=export_csv(store.db,args.output)
+                else:
+                    with Catalog(args.db) as catalog: count=catalog.export_jsonl(args.output)
+            print(json.dumps({"exported":count,"path":str(args.output),"format":args.export_command})); return 0
+        if args.command=="resources":
+            with DiscoveryStore(args.db) as store:
+                if args.resources_command=="index":
+                    count=0
+                    for number,raw,resource in iter_jsonl(args.manifest):
+                        if isinstance(resource,Exception): raise ValueError(f"{args.manifest}:{number}: invalid JSON: {resource}")
+                        add_downloadable_resource(store.db,resource); count+=1
+                    result={"indexed":count}
+                elif args.resources_command=="list":
+                    if not 1<=args.limit<=10000: raise ValueError("resource list limit must be 1..10000")
+                    clauses=[]; params=[]
+                    if args.format: clauses.append("LOWER(format)=LOWER(?)"); params.append(args.format.lstrip("."))
+                    if args.rights: clauses.append("rights_status=?"); params.append(args.rights)
+                    where=" WHERE "+" AND ".join(clauses) if clauses else ""
+                    rows=store.db.execute("SELECT * FROM downloadable_resources"+where+" ORDER BY discovered_at DESC LIMIT ?",(*params,args.limit)).fetchall()
+                    result=[dict(row) for row in rows]
+                else:
+                    row=store.db.execute("SELECT * FROM downloadable_resources WHERE resource_id=?",(args.resource_id,)).fetchone()
+                    if row is None: raise ValueError("resource not found")
+                    result=dict(row)
+            print(json.dumps(result,indent=2,sort_keys=True)); return 0
         if args.command=="sources":
             registry=json.loads((Path(__file__).parent/"source_registry.json").read_text(encoding="utf-8"))
             entries=registry["sources"]
             if args.sources_command=="list":
                 print(json.dumps(entries,indent=2,sort_keys=True))
+            elif args.sources_command=="collections":
+                if not args.execute:
+                    print(json.dumps({"status":"dry_run","source_id":"common-crawl","network_requested":False}))
+                else:
+                    from .adapters import CommonCrawlAdapter
+                    print(json.dumps(CommonCrawlAdapter().list_collections(),indent=2,sort_keys=True))
             else:
                 found=next((item for item in entries if item["source_id"]==args.source_id),None)
                 if found is None: raise ValueError(f"unknown source: {args.source_id}")
@@ -126,6 +198,12 @@ def main(argv:list[str]|None=None)->int:
                     elif args.source_id=="internet-archive":
                         if not args.query: raise ValueError("--query is required for Internet Archive")
                         query["query"]=args.query
+                    elif args.source_id=="common-crawl":
+                        if not args.crawl_id or not args.url_pattern: raise ValueError("--crawl-id and --url-pattern are required for Common Crawl")
+                        query.update({"crawl_id":args.crawl_id,"url":args.url_pattern,"page_size":min(args.page_size,20)})
+                    elif args.source_id=="wikidata":
+                        if not args.query: raise ValueError("--query is required for Wikidata search")
+                        query.update({"search":args.query,"language":args.language,"page_size":min(args.page_size,50)})
                     result=runner.run(args.source_id,query,limit=args.limit,max_runtime=args.runtime,
                                       dry_run=not args.execute,network_authorized=args.execute,
                                       request_delay=args.delay,retry_limit=args.retry_limit)
@@ -162,6 +240,21 @@ def main(argv:list[str]|None=None)->int:
                 rows=store.db.execute("SELECT source_id,status,COUNT(*) AS jobs,SUM(records_seen) AS records FROM discovery_jobs GROUP BY source_id,status ORDER BY source_id,status").fetchall()
                 print(json.dumps([dict(row) for row in rows],indent=2,sort_keys=True)); return 0
 
+        if args.command=="report" and args.report_command in {"resources","coverage","ingestion"}:
+            with DiscoveryStore(args.db) as store:
+                if args.report_command=="resources":
+                    result={"resources":store.db.execute("SELECT COUNT(*) FROM downloadable_resources").fetchone()[0],
+                            "by_format":[dict(x) for x in store.db.execute("SELECT format,COUNT(*) AS count FROM downloadable_resources GROUP BY format ORDER BY count DESC")],
+                            "by_rights":[dict(x) for x in store.db.execute("SELECT rights_status,COUNT(*) AS count FROM downloadable_resources GROUP BY rights_status")]}
+                elif args.report_command=="coverage":
+                    result={"source_records":store.db.execute("SELECT COUNT(*) FROM source_records").fetchone()[0],
+                            "entities":store.db.execute("SELECT COUNT(*) FROM entities").fetchone()[0],
+                            "website_captures":store.db.execute("SELECT COUNT(*) FROM website_captures").fetchone()[0],
+                            "resources":store.db.execute("SELECT COUNT(*) FROM downloadable_resources").fetchone()[0],
+                            "sources":[dict(x) for x in store.db.execute("SELECT source_id,COUNT(*) AS records FROM source_records GROUP BY source_id ORDER BY records DESC")]}
+                else:
+                    result={"jobs":[dict(x) for x in store.db.execute("SELECT input_format,status,COUNT(*) AS jobs,SUM(records_seen) AS seen,SUM(records_imported) AS imported,SUM(records_rejected) AS rejected FROM ingestion_jobs GROUP BY input_format,status")]}
+            print(json.dumps(result,indent=2,sort_keys=True)); return 0
         if args.command=="catalog" and args.catalog_command=="validate":
             with DiscoveryStore(args.db) as store:
                 integrity=store.db.execute("PRAGMA integrity_check").fetchone()[0]
@@ -182,7 +275,9 @@ def main(argv:list[str]|None=None)->int:
                 if args.catalog_command=="import":
                     count=catalog.import_jsonl(args.file); print(f"Imported {count} source record(s); catalog total: {catalog.count()}")
                 elif args.catalog_command=="search":
-                    for record in catalog.search(args.query,source_id=args.source,rights_status=args.rights,platform=args.platform,limit=args.limit):
+                    for record in global_search(catalog.db,args.query,source_id=args.source,rights_status=args.rights,
+                                                platform=args.platform,resource_format=args.format,
+                                                date_from=args.date_from,date_to=args.date_to,limit=args.limit):
                         print(json.dumps(record,ensure_ascii=False,sort_keys=True))
                 elif args.catalog_command=="export":
                     count=catalog.export_jsonl(args.output); print(f"Exported {count} source record(s) -> {args.output}")

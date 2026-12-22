@@ -21,3 +21,11 @@
 - Complete date-range and approximate-date extraction from source-specific records.
 - CSV exports, 100k benchmarks, memory profiling, concurrent-writer validation and distributed storage evaluation.
 - Adapter health and source-specific rate-limit policies.
+
+
+## PRE-INTERNET-REBUILD-03 status
+
+- **Implemented:** Common Crawl CDXJ bounded metadata adapter; website capture persistence; downloadable-resource schema; canonical entity and identifier tables; deduplication candidate storage; JSONL/CSV streaming imports with quarantine; CSV export; filtered catalog search; local Wikidata dump streaming reader.
+- **Partial:** Wikidata bounded entity search and dump import; Common Crawl live pagination/rate behavior; resource manifest population; canonical entity resolution.
+- **Planned:** automated dump manifest/checksum verification, remote dump acquisition, robust resume indexing for bzip2, broader source adapters, full FTS ranking, PostgreSQL/OpenSearch backend, benchmark suite, OCR connector, reviewer workflow and high-volume ingestion.
+- **Not claimed:** billion-record scalability, automatic entity merging, content acquisition from discovery, or complete source coverage.

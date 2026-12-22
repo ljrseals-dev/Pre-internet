@@ -90,3 +90,38 @@ Discovery is dry-run by default. Network access requires the explicit `--execute
 See [the adapter contract](docs/ADAPTER_CONTRACT.md), [discovery operations](docs/DISCOVERY_ENGINE.md), [metadata schema](docs/METADATA_SCHEMA.md), [rights policy](docs/RIGHTS_AND_LICENSING.md), and [operations](docs/OPERATIONS.md).
 
 Common Crawl and Wikidata are registered as planned feasibility targets, not implemented adapters. This increment does not claim billion-record scalability or full cursor/ETag/time-window synchronization.
+
+
+## PRE-INTERNET-REBUILD-03: global catalog and source expansion
+
+The global registry now includes 50 source targets. Common Crawl CDXJ discovery is available through the common adapter runner; Wikidata has bounded entity search plus a local streaming JSON/gzip/bzip2 dump reader. Both remain partial pending live source contract and integration acceptance.
+
+Migration 3 adds canonical entities and identifiers, website capture records, downloadable resources, deduplication candidates, streaming import job history and rejected-record quarantine.
+
+Examples:
+
+```sh
+# List current Common Crawl collection IDs (network requires explicit authorization).
+preinternet sources collections --execute
+
+# Common Crawl capture metadata only; use a real crawl ID and URL pattern.
+preinternet discover run common-crawl --crawl-id CC-MAIN-2025-43 --url-pattern 'example.org/*' --limit 100 --execute
+
+# Bounded Wikidata entity search.
+preinternet discover run wikidata --query 'ARPANET' --limit 100 --execute
+
+# Streaming JSONL / CSV metadata import.
+preinternet import jsonl records.jsonl
+preinternet import csv records.csv
+
+# Local Wikidata entity dump (dry-run unless --execute).
+preinternet import wikidata-dump entities.json.bz2 --limit 10000 --execute
+
+# Resource catalog and exports.
+preinternet resources index resource-manifest.jsonl
+preinternet resources list --format pdf
+preinternet export csv catalog.csv
+preinternet report coverage
+```
+
+All remote discovery remains dry-run unless explicitly authorized with `--execute`. Common Crawl discovery catalogs WARC locators only; it never fetches WARC payloads. See the PRE-INTERNET-REBUILD-03 docs for implementation limits.

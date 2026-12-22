@@ -24,7 +24,20 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [
+        "RFC number",
+        "title",
+        "authors",
+        "publication date",
+        "status",
+        "obsoletes",
+        "updates",
+        "related RFCs",
+        "document URL"
+      ],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "internet-archive",
@@ -49,7 +62,22 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [
+        "identifier",
+        "title",
+        "creator",
+        "collection",
+        "media type",
+        "date",
+        "metadata URL",
+        "file name",
+        "format",
+        "file size",
+        "file checksum"
+      ],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "common-crawl",
@@ -57,23 +85,40 @@
       "family": "web_crawl",
       "priority": "high",
       "homepage": "https://commoncrawl.org/",
-      "api_documentation": "https://index.commoncrawl.org/",
-      "status": "planned",
-      "terms_url": "https://commoncrawl.org/terms-of-use",
+      "api_documentation": "https://www.commoncrawl.org/cdxj-index",
+      "status": "partial",
+      "terms_url": "https://www.commoncrawl.org/terms-of-use",
       "rights_review_required": true,
       "description": "Common Crawl historical metadata discovery source.",
       "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
-      "api_version": "CDXJ index service",
-      "access_method": "official CDXJ index API and monthly index manifests",
+      "api_version": "CDXJ index server",
+      "access_method": "CDXJ HTTP index API",
       "authentication_requirement": "not_verified",
-      "pagination_strategy": "CDXJ page/page-count semantics require live contract test before adapter implementation",
-      "rate_limit_info": "Official FAQ reports strict rate limiting; HTTP 503 indicates excessive request rate. Sleep between calls, avoid concurrent requests from one IP, and wait before retrying after temporary blocks.",
+      "pagination_strategy": "Verified page and pageSize parameters; pageSize counts compressed index blocks, not records",
+      "rate_limit_info": "Conservative 3-second request pacing; service explicitly asks clients not to overload it; bulk jobs should use index files/URL Index instead of API scraping",
       "last_successful_sync": null,
       "known_restrictions": [
-        "Do not overload index.commoncrawl.org.",
-        "Crawled page content may carry third-party terms and rights distinct from Common Crawl service terms.",
-        "Discovery must persist WARC filename/offset/length only; payload retrieval is a separate rights-gated stage."
-      ]
+        "Metadata only in discovery; WARC payloads are not fetched.",
+        "Large-scale bulk scans should use the published index files or URL Index rather than overloading the query server.",
+        "Third-party captured content retains its own rights and terms."
+      ],
+      "authentication": "none_for_public_index",
+      "pagination": "page/pageSize CDX compressed-block pagination",
+      "available_metadata_fields": [
+        "capture URL",
+        "timestamp",
+        "MIME type",
+        "HTTP status",
+        "digest",
+        "WARC filename",
+        "WARC offset",
+        "WARC length",
+        "detected MIME",
+        "languages",
+        "encoding"
+      ],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "wikidata",
@@ -81,23 +126,39 @@
       "family": "knowledge_graph",
       "priority": "high",
       "homepage": "https://www.wikidata.org/",
-      "api_documentation": "https://www.mediawiki.org/wiki/API:Main_page",
-      "status": "planned",
-      "terms_url": "https://www.wikidata.org/wiki/Wikidata:Copyright",
+      "api_documentation": "https://www.wikidata.org/wiki/Help:Data_access",
+      "status": "partial",
+      "terms_url": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "rights_review_required": true,
       "description": "Wikidata historical metadata discovery source.",
       "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
-      "api_version": "Wikibase REST API / WDQS v2 migration",
-      "access_method": "official dumps for bulk ingestion; SPARQL for narrow bounded queries; REST API for entity retrieval",
+      "api_version": "Wikibase Action API wbsearchentities; entity dump JSONL",
+      "access_method": "Wikibase Action API for bounded search; official compressed entity dumps via local streaming reader",
       "authentication_requirement": "not_verified",
-      "pagination_strategy": "dump-stream checkpoints for bulk; WDQS bounded query strategy requires design and validation; v1/v2 migration active",
-      "rate_limit_info": "Use the official data-access guidance and avoid queries that return a substantial fraction of the full dataset; use dumps for bulk.",
+      "pagination_strategy": "Bounded wbsearchentities pages and resumable local JSONL/bzip2 dump reader; large-scale ingestion should use dumps",
+      "rate_limit_info": "Conservative 1-second request pacing; use a descriptive User-Agent and do not use WDQS for broad bulk export",
       "last_successful_sync": null,
       "known_restrictions": [
-        "Structured data in main, Property, Lexeme and EntitySchema namespaces is CC0.",
-        "Other namespace text is CC BY-SA 4.0; media has item-specific licenses.",
-        "WDQS v1/v2 backend migration is active; avoid hard-coding legacy endpoint assumptions."
-      ]
+        "Wikidata structured data license scope differs by namespace and resource type.",
+        "Media and linked content have separate licenses.",
+        "WDQS is for scoped queries, not large-scale full-dataset extraction.",
+        "Dump reader is local-file based; automated remote dump download is not implemented."
+      ],
+      "authentication": "none_for_public_read",
+      "pagination": "numeric continue offset for search; uncompressed stream offset for local dump reader",
+      "available_metadata_fields": [
+        "QID",
+        "labels",
+        "descriptions",
+        "aliases",
+        "claims",
+        "external identifier claims",
+        "sitelinks",
+        "last revision ID",
+        "modified timestamp"
+      ],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "loc",
@@ -119,7 +180,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "europeana",
@@ -141,7 +205,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "hathitrust",
@@ -162,7 +229,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "cern",
@@ -183,7 +253,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "slac",
@@ -204,7 +277,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "huggingface-datasets",
@@ -226,7 +302,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "gdelt",
@@ -247,7 +326,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "http-archive",
@@ -268,7 +350,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "usenet-archives",
@@ -288,7 +373,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "gopher-archives",
@@ -308,7 +396,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "ftp-indexes",
@@ -328,7 +419,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "reddit-public",
@@ -350,7 +444,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "bluesky-public",
@@ -371,7 +468,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "mastodon-public",
@@ -392,7 +492,874 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "arquivo-pt",
+      "name": "Arquivo.pt",
+      "family": "web_archive",
+      "priority": "high",
+      "homepage": "https://arquivo.pt/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Arquivo.pt metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "uk-web-archive",
+      "name": "UK Web Archive",
+      "family": "web_archive",
+      "priority": "high",
+      "homepage": "https://www.webarchive.org.uk/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "UK Web Archive metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "loc-web-archives",
+      "name": "Library of Congress Web Archives",
+      "family": "web_archive",
+      "priority": "high",
+      "homepage": "https://www.loc.gov/web-archives/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Library of Congress Web Archives metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "stanford-web-archive",
+      "name": "Stanford Web Archive",
+      "family": "web_archive",
+      "priority": "high",
+      "homepage": "https://library.stanford.edu/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Stanford Web Archive metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "memento",
+      "name": "Memento",
+      "family": "web_archiving_infrastructure",
+      "priority": "high",
+      "homepage": "https://www.mementoweb.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Memento metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "ietf-datatracker",
+      "name": "IETF Datatracker",
+      "family": "technical_standards",
+      "priority": "high",
+      "homepage": "https://datatracker.ietf.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "IETF Datatracker metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "internet-society",
+      "name": "Internet Society Archives",
+      "family": "technical_history",
+      "priority": "high",
+      "homepage": "https://www.internetsociety.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Internet Society Archives metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "usenix",
+      "name": "USENIX",
+      "family": "research_publications",
+      "priority": "high",
+      "homepage": "https://www.usenix.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "USENIX metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "acm-digital-library",
+      "name": "ACM Digital Library",
+      "family": "research_publications",
+      "priority": "high",
+      "homepage": "https://dl.acm.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "ACM Digital Library metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "ieee-xplore",
+      "name": "IEEE Xplore",
+      "family": "research_publications",
+      "priority": "high",
+      "homepage": "https://ieeexplore.ieee.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "IEEE Xplore metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "nasa-ntrs",
+      "name": "NASA Technical Reports Server",
+      "family": "research_archive",
+      "priority": "high",
+      "homepage": "https://ntrs.nasa.gov/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "NASA Technical Reports Server metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "open-library",
+      "name": "Open Library",
+      "family": "bibliographic_catalog",
+      "priority": "high",
+      "homepage": "https://openlibrary.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Open Library metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "project-gutenberg",
+      "name": "Project Gutenberg",
+      "family": "digital_library",
+      "priority": "high",
+      "homepage": "https://www.gutenberg.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Project Gutenberg metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "dpla",
+      "name": "Digital Public Library of America",
+      "family": "cultural_heritage",
+      "priority": "high",
+      "homepage": "https://dp.la/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Digital Public Library of America metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "smithsonian-open-access",
+      "name": "Smithsonian Open Access",
+      "family": "cultural_heritage",
+      "priority": "high",
+      "homepage": "https://www.si.edu/openaccess",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Smithsonian Open Access metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "biodiversity-heritage-library",
+      "name": "Biodiversity Heritage Library",
+      "family": "digital_library",
+      "priority": "high",
+      "homepage": "https://www.biodiversitylibrary.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Biodiversity Heritage Library metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "gallica",
+      "name": "Gallica",
+      "family": "digital_library",
+      "priority": "high",
+      "homepage": "https://gallica.bnf.fr/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Gallica metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "crossref",
+      "name": "Crossref",
+      "family": "research_metadata",
+      "priority": "critical",
+      "homepage": "https://www.crossref.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Crossref metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "openalex",
+      "name": "OpenAlex",
+      "family": "research_metadata",
+      "priority": "critical",
+      "homepage": "https://openalex.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "OpenAlex metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "semantic-scholar",
+      "name": "Semantic Scholar",
+      "family": "research_metadata",
+      "priority": "high",
+      "homepage": "https://www.semanticscholar.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Semantic Scholar metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "arxiv",
+      "name": "arXiv",
+      "family": "research_archive",
+      "priority": "high",
+      "homepage": "https://arxiv.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "arXiv metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "pubmed",
+      "name": "PubMed",
+      "family": "research_metadata",
+      "priority": "high",
+      "homepage": "https://pubmed.ncbi.nlm.nih.gov/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "PubMed metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "core",
+      "name": "CORE",
+      "family": "research_metadata",
+      "priority": "high",
+      "homepage": "https://core.ac.uk/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "CORE metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "doaj",
+      "name": "Directory of Open Access Journals",
+      "family": "research_metadata",
+      "priority": "high",
+      "homepage": "https://doaj.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Directory of Open Access Journals metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "zenodo",
+      "name": "Zenodo",
+      "family": "research_data",
+      "priority": "high",
+      "homepage": "https://zenodo.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Zenodo metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "datacite",
+      "name": "DataCite",
+      "family": "research_metadata",
+      "priority": "high",
+      "homepage": "https://datacite.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "DataCite metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "software-heritage",
+      "name": "Software Heritage",
+      "family": "software_archive",
+      "priority": "critical",
+      "homepage": "https://www.softwareheritage.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Software Heritage metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "sourceforge",
+      "name": "SourceForge",
+      "family": "software_archive",
+      "priority": "high",
+      "homepage": "https://sourceforge.net/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "SourceForge metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "debian-archive",
+      "name": "Debian Package Archives",
+      "family": "software_archive",
+      "priority": "high",
+      "homepage": "https://www.debian.org/distrib/archive",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Debian Package Archives metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "github-public",
+      "name": "GitHub Public Repositories",
+      "family": "software_archive",
+      "priority": "high",
+      "homepage": "https://github.com/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "GitHub Public Repositories metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "public-mailing-lists",
+      "name": "Public Mailing List Archives",
+      "family": "communication_archive",
+      "priority": "high",
+      "homepage": "https://lists.gnu.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Public Mailing List Archives metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
+    },
+    {
+      "source_id": "public-rss-feeds",
+      "name": "Public RSS and Atom Feeds",
+      "family": "web_metadata",
+      "priority": "high",
+      "homepage": "https://www.rssboard.org/",
+      "api_documentation": null,
+      "api_version": null,
+      "access_method": "official_interface_to_verify",
+      "authentication": "not_verified",
+      "pagination": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; verify official access documentation and conservative request limits before implementation.",
+      "terms_url": null,
+      "rights_review_required": true,
+      "status": "planned",
+      "last_successful_sync": null,
+      "description": "Public RSS and Atom Feeds metadata discovery target; no adapter is claimed.",
+      "historical_relevance": "Potential historical, technical, cultural heritage or research metadata; collection coverage must be verified.",
+      "known_restrictions": [
+        "Registry entry is not an implemented adapter.",
+        "Verify official API, terms, rate limits, authentication and item-level rights before access."
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     }
   ]
 }
