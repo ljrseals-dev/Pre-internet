@@ -153,14 +153,15 @@ def import_wikidata_dump(store, path: Path|str, *, limit=10000, batch_size=100, 
         query={**snapshot,"batch_size":batch_size}
         job_id=store.start_job(source_id,query)
         checkpoint={}
-    offset=int(checkpoint.get("offset",0)); batch=[]; seen=0; last_offset=offset; last_line=0
+    offset=int(checkpoint.get("offset",0)); line_base=int(checkpoint.get("line_number",0)); batch=[]; seen=0; last_offset=offset; last_line=line_base
     try:
         for next_offset,line_number,entity in iter_wikidata_dump(target,offset=offset):
+            absolute_line=line_base+line_number
             record=normalize_dump_entity(entity)
             record["source_repository"]=source_id
-            record["provenance"].update({"dump_file":target.name,"dump_line":line_number,
+            record["provenance"].update({"dump_file":target.name,"dump_line":absolute_line,
                                          "dump_snapshot_size":stat.st_size,"dump_mtime_ns":stat.st_mtime_ns})
-            batch.append(record); seen+=1; last_offset=next_offset; last_line=line_number
+            batch.append(record); seen+=1; last_offset=next_offset; last_line=absolute_line
             if len(batch)>=batch_size:
                 store.persist_page(job_id,source_id,batch,{**snapshot,"offset":last_offset,"line_number":last_line})
                 batch=[]
@@ -191,7 +192,7 @@ def global_search(db, query="", *, source_id=None, rights_status=None, platform=
         join=" JOIN downloadable_resources d ON d.source_id=r.source_id AND d.source_record_id=r.source_record_id"
         clauses.append("LOWER(d.format)=LOWER(?)"); params.append(resource_format.lstrip("."))
     where=" WHERE "+" AND ".join(clauses) if clauses else ""
-    rows=db.execute("SELECT r.payload_json FROM source_records r"+join+where+
+    rows=db.execute("SELECT DISTINCT r.payload_json FROM source_records r"+join+where+
                     " ORDER BY r.published_at IS NULL,r.published_at,r.source_id,r.source_record_id LIMIT ?",
                     (*params,limit)).fetchall()
     return [json.loads(row["payload_json"]) for row in rows]
