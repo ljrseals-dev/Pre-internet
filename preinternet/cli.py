@@ -26,6 +26,11 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
     return records
 
 
+def write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n" for item in records), encoding="utf-8")
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="preinternet", description="Historical internet source discovery and rights-aware acquisition")
     commands = root.add_subparsers(dest="command", required=True)
@@ -55,8 +60,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         if args.command == "discover-rfcs":
+            if args.limit is not None and args.limit <= 0:
+                raise ValueError("limit must be positive")
             records = discover_rfcs(cutoff_year=args.cutoff_year, limit=args.limit)
-            append_jsonl(args.output, records)
+            write_jsonl(args.output, records)
             print(f"Discovered {len(records)} RFC metadata records -> {args.output}")
             return 0
         if args.command == "acquire":
@@ -84,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
                     failed["provenance"]["acquisition_error"] = str(exc)
                     failures.append(failed)
                     print(f"SKIP {record.get('id', '<no-id>')}: {exc}", file=sys.stderr)
-            append_jsonl(args.output, completed + failures)
+            write_jsonl(args.output, completed + failures)
             print(f"Acquired {len(completed)}; skipped/failed {len(failures)} -> {args.output}")
             return 1 if failures else 0
         if args.command == "verify":
