@@ -112,13 +112,20 @@ class DiscoveryStore:
 
 class DiscoveryRunner:
     def __init__(self,store,adapters=None): self.store=store; self.adapters=dict(adapters or {k:v() for k,v in ADAPTERS.items()})
-    def run(self,source_id,query,*,limit=500,max_runtime=60.0,dry_run=True,network_authorized=False,retry_limit=3,request_delay=0.0):
+    def run(self,source_id,query,*,limit=500,max_runtime=60.0,dry_run=True,network_authorized=False,retry_limit=3,request_delay=0.0,resume_job_id=None):
         if source_id not in self.adapters: raise KeyError(f"unknown or unimplemented source: {source_id}")
         if limit<1 or max_runtime<=0 or retry_limit<0 or request_delay<0: raise ValueError("invalid execution bounds")
         adapter=self.adapters[source_id]; adapter.validate_configuration(query)
         if dry_run: return {"status":"dry_run","source_id":source_id,"limit":limit,"network_requested":False}
         if not network_authorized: raise PermissionError("network discovery requires explicit authorization")
-        job=self.store.start_job(source_id,query); checkpoint=self.store.checkpoint(source_id)
+        if resume_job_id:
+            prior=self.store.job(resume_job_id)
+            if prior is None or prior["source_id"] != source_id: raise ValueError("resume job does not match source")
+            job=resume_job_id
+            with self.store.db: self.store.db.execute("UPDATE discovery_jobs SET status=?,finished_at=NULL,error=NULL WHERE job_id=?",("running",job))
+        else:
+            job=self.store.start_job(source_id,query)
+        checkpoint=self.store.checkpoint(source_id)
         started=time.monotonic(); seen=0; complete=False
         try:
             while seen<limit and not complete and time.monotonic()-started<max_runtime:
