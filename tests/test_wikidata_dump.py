@@ -1,6 +1,8 @@
 import bz2, json, tempfile, unittest
 from pathlib import Path
 from preinternet.wikidata_dump import iter_wikidata_dump, normalize_dump_entity
+from preinternet.discovery import DiscoveryStore
+from preinternet.global_catalog import import_wikidata_dump
 
 class WikidataDumpTests(unittest.TestCase):
     def test_stream_bzip2_and_resume_offset(self):
@@ -15,6 +17,20 @@ class WikidataDumpTests(unittest.TestCase):
             normalized=normalize_dump_entity(resumed[0][2])
             self.assertEqual(normalized["id"],"Q2")
             self.assertEqual(normalized["title"],"Two")
+
+    def test_catalog_dump_import_resumes_from_committed_offset(self):
+        rows=[{"id":"Q10","labels":{"en":{"value":"Ten"}}},{"id":"Q11","labels":{"en":{"value":"Eleven"}}}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"entities.jsonl"
+            path.write_text("".join(json.dumps(row)+"\\n" for row in rows),encoding="utf-8")
+            store=DiscoveryStore(Path(tmp)/"catalog.sqlite")
+            try:
+                first=import_wikidata_dump(store,path,limit=1,batch_size=1)
+                second=import_wikidata_dump(store,path,limit=1,batch_size=1,resume_job_id=first["job_id"])
+                self.assertEqual(first["records_seen"],1)
+                self.assertEqual(second["records_seen"],1)
+                self.assertEqual(store.db.execute("SELECT COUNT(*) FROM entities").fetchone()[0],2)
+            finally: store.close()
     def test_invalid_entity_row_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"bad.jsonl"; path.write_text('{"label":"no id"}\n',encoding="utf-8")
