@@ -10,6 +10,7 @@ from .gopher import parse_gopher_menu
 from .internet_archive import discover_items,discover_scanned_files
 from .rfc import discover_rfcs
 from .usenet import parse_mbox
+from .global_catalog import (add_downloadable_resource, export_csv, global_search, import_wikidata_dump, streaming_import)
 
 def load_jsonl(path:Path)->list[dict[str,Any]]:
     records=[]
@@ -53,7 +54,6 @@ def parser()->argparse.ArgumentParser:
     acquire.add_argument("--yes",action="store_true",help="Confirm network acquisition")
     verify=commands.add_parser("verify",help="Verify downloaded artifacts against SHA-256 manifest entries")
     verify.add_argument("manifest",type=Path); verify.add_argument("--root",type=Path,default=Path("."))
-    report=commands.add_parser("report",help="Summarize manifest acquisition states"); report.add_argument("manifest",type=Path)
 
     catalog=commands.add_parser("catalog",help="Import, search and export the local SQLite metadata catalog")
     sub=catalog.add_subparsers(dest="catalog_command",required=True)
@@ -78,9 +78,10 @@ def parser()->argparse.ArgumentParser:
     discovery_sub=discovery.add_subparsers(dest="discover_command",required=True)
     run=discovery_sub.add_parser("run")
     run.add_argument("source_id"); run.add_argument("--limit",type=int,default=500)
-    run.add_argument("--runtime",type=float,default=60); run.add_argument("--page-size",type=int,default=100)
+    run.add_argument("--runtime",type=float,default=60); run.add_argument("--page-size",type=int,default=20)
     run.add_argument("--delay",type=float); run.add_argument("--retry-limit",type=int,default=3)
     run.add_argument("--query"); run.add_argument("--cutoff-year",type=int,default=1996)
+    run.add_argument("--crawl-id"); run.add_argument("--url-pattern"); run.add_argument("--language",default="en")
     run.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     run.add_argument("--dry-run",action="store_true",default=True,help="Validate only; this is the default")
     run.add_argument("--execute",action="store_true",help="Authorize network discovery")
@@ -101,7 +102,29 @@ def parser()->argparse.ArgumentParser:
     report_discovery=reports_sub.add_parser("discovery"); report_discovery.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     report_manifest=reports_sub.add_parser("manifest"); report_manifest.add_argument("manifest",type=Path)
 
-    return root
+
+    imports=commands.add_parser("import",help="Stream external metadata into the catalog")
+    import_sub=imports.add_subparsers(dest="import_command",required=True)
+    for fmt in ("jsonl","csv"):
+        item=import_sub.add_parser(fmt); item.add_argument("file",type=Path)
+        item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    dump=import_sub.add_parser("wikidata-dump",help="Stream a local official Wikidata JSONL or .bz2 entity dump")
+    dump.add_argument("file",type=Path); dump.add_argument("--limit",type=int,default=10000)
+    dump.add_argument("--batch-size",type=int,default=100); dump.add_argument("--job-id")
+    dump.add_argument("--execute",action="store_true",help="Authorize local dump processing; default is dry-run")
+    dump.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    exports=commands.add_parser("export",help="Export catalog metadata")
+    export_sub=exports.add_subparsers(dest="export_command",required=True)
+    for fmt in ("jsonl","csv"):
+        item=export_sub.add_parser(fmt); item.add_argument("output",type=Path)
+        item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    resources=commands.add_parser("resources",help="Inspect the downloadable-resource metadata index")
+    resource_sub=resources.add_subparsers(dest="resources_command",required=True)
+    rlist=resource_sub.add_parser("list"); rlist.add_argument("--format"); rlist.add_argument("--rights")
+    rlist.add_argument("--limit",type=int,default=100); rlist.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    rinspect=resource_sub.add_parser("inspect"); rinspect.add_argument("resource_id")
+    rinspect.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+\n    return root
 
 def main(argv:list[str]|None=None)->int:
     args=parser().parse_args(argv)
