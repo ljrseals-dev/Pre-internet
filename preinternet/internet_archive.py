@@ -12,7 +12,7 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any
 
-from .acquisition import AcquisitionError, USER_AGENT, utc_now
+from .acquisition import AcquisitionError, USER_AGENT, utc_now, _safe_request
 
 ADVANCED_SEARCH = "https://archive.org/advancedsearch.php"
 METADATA_BASE = "https://archive.org/metadata/"
@@ -20,9 +20,8 @@ SCANNED_EXTENSIONS = {".pdf", ".djvu", ".tif", ".tiff", ".jp2", ".jpg", ".jpeg",
 
 
 def _get_json(url: str, timeout: float = 30.0) -> dict[str, Any]:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _safe_request(url, {"archive.org"}, timeout) as response:
             raw = response.read(20 * 1024 * 1024 + 1)
     except Exception as exc:
         raise AcquisitionError(f"Internet Archive metadata request failed: {exc}") from exc
