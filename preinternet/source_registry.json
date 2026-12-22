@@ -63,15 +63,16 @@
       "rights_review_required": true,
       "description": "Common Crawl historical metadata discovery source.",
       "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
-      "api_version": null,
-      "access_method": "inventory_only",
+      "api_version": "CDXJ index service",
+      "access_method": "official CDXJ index API and monthly index manifests",
       "authentication_requirement": "not_verified",
-      "pagination_strategy": "not_verified",
-      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "pagination_strategy": "CDXJ page/page-count semantics require live contract test before adapter implementation",
+      "rate_limit_info": "Official FAQ reports strict rate limiting; HTTP 503 indicates excessive request rate. Sleep between calls, avoid concurrent requests from one IP, and wait before retrying after temporary blocks.",
       "last_successful_sync": null,
       "known_restrictions": [
-        "Metadata discovery does not grant content acquisition rights.",
-        "Verify current official terms and access conditions before integration."
+        "Do not overload index.commoncrawl.org.",
+        "Crawled page content may carry third-party terms and rights distinct from Common Crawl service terms.",
+        "Discovery must persist WARC filename/offset/length only; payload retrieval is a separate rights-gated stage."
       ]
     },
     {
@@ -86,15 +87,16 @@
       "rights_review_required": true,
       "description": "Wikidata historical metadata discovery source.",
       "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
-      "api_version": null,
-      "access_method": "inventory_only",
+      "api_version": "Wikibase REST API / WDQS v2 migration",
+      "access_method": "official dumps for bulk ingestion; SPARQL for narrow bounded queries; REST API for entity retrieval",
       "authentication_requirement": "not_verified",
-      "pagination_strategy": "not_verified",
-      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "pagination_strategy": "dump-stream checkpoints for bulk; WDQS bounded query strategy requires design and validation; v1/v2 migration active",
+      "rate_limit_info": "Use the official data-access guidance and avoid queries that return a substantial fraction of the full dataset; use dumps for bulk.",
       "last_successful_sync": null,
       "known_restrictions": [
-        "Metadata discovery does not grant content acquisition rights.",
-        "Verify current official terms and access conditions before integration."
+        "Structured data in main, Property, Lexeme and EntitySchema namespaces is CC0.",
+        "Other namespace text is CC BY-SA 4.0; media has item-specific licenses.",
+        "WDQS v1/v2 backend migration is active; avoid hard-coding legacy endpoint assumptions."
       ]
     },
     {
