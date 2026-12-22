@@ -31,6 +31,14 @@ class WikidataDumpTests(unittest.TestCase):
                 self.assertEqual(second["records_seen"],1)
                 self.assertEqual(store.db.execute("SELECT COUNT(*) FROM entities").fetchone()[0],2)
             finally: store.close()
+
+    def test_official_json_array_lines_and_trailing_commas(self):
+        rows=[{"id":"Q30","labels":{"en":{"value":"Thirty"}}},{"id":"Q31","labels":{"en":{"value":"Thirty One"}}}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"entities.json"
+            path.write_text("[\\n"+json.dumps(rows[0])+",\\n"+json.dumps(rows[1])+"\\n]\\n",encoding="utf-8")
+            parsed=list(iter_wikidata_dump(path))
+            self.assertEqual([item[2]["id"] for item in parsed],["Q30","Q31"])
     def test_invalid_entity_row_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"bad.jsonl"; path.write_text('{"label":"no id"}\n',encoding="utf-8")
