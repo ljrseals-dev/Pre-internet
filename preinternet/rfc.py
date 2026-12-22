@@ -79,7 +79,7 @@ def discover_rfcs(*, cutoff_year: int = 1996, limit: int | None = None, timeout:
                 "license": None,
                 "notes": "Rights must be reviewed against the RFC Editor's current policy before acquisition."
             },
-            "extra": {"rfc_number": number, "index_url": INDEX_URL}
+            "extra": {"rfc_number": number, "index_url": INDEX_URL, "published_date_original": (f"{int(year_text):04d}-{month:02d}" if month_text and month else f"{int(year_text):04d}")}
         })
     records.sort(key=lambda item: item["extra"]["rfc_number"])
     return records[:limit] if limit else records
