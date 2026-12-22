@@ -5,6 +5,7 @@ from preinternet.discovery import DiscoveryStore, DiscoveryRunner, parse_date_pr
 
 class FakeAdapter(SourceAdapter):
     source_id="fake"
+    request_delay_seconds=0.0
     def describe(self): return {"source_id":"fake"}
     def validate_configuration(self,config): pass
     def discover(self,query,checkpoint=None):
