@@ -25,7 +25,7 @@
     "last_seen": { "type": "string", "format": "date-time" },
     "published_at": { "type": ["string", "null"], "format": "date-time" },
     "crawl_date": { "type": ["string", "null"], "format": "date-time" },
-    "download_status": { "type": "string", "enum": ["pending", "downloaded", "blocked", "unavailable", "skipped"] },
+    "download_status": { "type": "string", "enum": ["pending", "downloaded", "blocked", "unavailable", "skipped", "not_applicable"] },
     "ocr_status": { "type": "string", "enum": ["not_processed", "processed", "failed", "not_applicable"] },
     "rights_status": { "type": "string", "enum": ["unknown", "public_domain", "permissive", "restricted", "blocked"] },
     "is_duplicate": { "type": "boolean" },
