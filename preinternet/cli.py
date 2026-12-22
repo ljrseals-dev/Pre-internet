@@ -133,6 +133,42 @@ def main(argv:list[str]|None=None)->int:
     args=parser().parse_args(argv)
     try:
 
+        if args.command=="import":
+            with DiscoveryStore(args.db) as store:
+                if args.import_command in {"jsonl","csv"}:
+                    result=streaming_import(store,args.file,args.import_command)
+                else:
+                    if not args.file.is_file(): raise ValueError("Wikidata dump file does not exist")
+                    if not args.execute:
+                        result={"status":"dry_run","file":str(args.file),"size_bytes":args.file.stat().st_size,"limit":args.limit,"network_requested":False}
+                    else:
+                        result=import_wikidata_dump(store,args.file,limit=args.limit,batch_size=args.batch_size,resume_job_id=args.job_id)
+            print(json.dumps(result,indent=2,sort_keys=True)); return 0
+        if args.command=="export":
+            with DiscoveryStore(args.db) as store:
+                if args.export_command=="csv": count=export_csv(store.db,args.output)
+                else:
+                    with Catalog(args.db) as catalog: count=catalog.export_jsonl(args.output)
+            print(json.dumps({"exported":count,"path":str(args.output),"format":args.export_command})); return 0
+        if args.command=="resources":
+            with DiscoveryStore(args.db) as store:
+                if args.resources_command=="index":
+                    count=0
+                    for resource in load_jsonl(args.manifest):
+                        add_downloadable_resource(store.db,resource); count+=1
+                    result={"indexed":count}
+                elif args.resources_command=="list":
+                    clauses=[]; params=[]
+                    if args.format: clauses.append("LOWER(format)=LOWER(?)"); params.append(args.format.lstrip("."))
+                    if args.rights: clauses.append("rights_status=?"); params.append(args.rights)
+                    where=" WHERE "+" AND ".join(clauses) if clauses else ""
+                    rows=store.db.execute("SELECT * FROM downloadable_resources"+where+" ORDER BY discovered_at DESC LIMIT ?",(*params,args.limit)).fetchall()
+                    result=[dict(row) for row in rows]
+                else:
+                    row=store.db.execute("SELECT * FROM downloadable_resources WHERE resource_id=?",(args.resource_id,)).fetchone()
+                    if row is None: raise ValueError("resource not found")
+                    result=dict(row)
+            print(json.dumps(result,indent=2,sort_keys=True)); return 0
         if args.command=="sources":
             registry=json.loads((Path(__file__).parent/"source_registry.json").read_text(encoding="utf-8"))
             entries=registry["sources"]
@@ -152,6 +188,12 @@ def main(argv:list[str]|None=None)->int:
                     elif args.source_id=="internet-archive":
                         if not args.query: raise ValueError("--query is required for Internet Archive")
                         query["query"]=args.query
+                    elif args.source_id=="common-crawl":
+                        if not args.crawl_id or not args.url_pattern: raise ValueError("--crawl-id and --url-pattern are required for Common Crawl")
+                        query.update({"crawl_id":args.crawl_id,"url":args.url_pattern,"page_size":min(args.page_size,20)})
+                    elif args.source_id=="wikidata":
+                        if not args.query: raise ValueError("--query is required for Wikidata search")
+                        query.update({"search":args.query,"language":args.language,"page_size":min(args.page_size,50)})
                     result=runner.run(args.source_id,query,limit=args.limit,max_runtime=args.runtime,
                                       dry_run=not args.execute,network_authorized=args.execute,
                                       request_delay=args.delay,retry_limit=args.retry_limit)
@@ -188,6 +230,21 @@ def main(argv:list[str]|None=None)->int:
                 rows=store.db.execute("SELECT source_id,status,COUNT(*) AS jobs,SUM(records_seen) AS records FROM discovery_jobs GROUP BY source_id,status ORDER BY source_id,status").fetchall()
                 print(json.dumps([dict(row) for row in rows],indent=2,sort_keys=True)); return 0
 
+        if args.command=="report" and args.report_command in {"resources","coverage","ingestion"}:
+            with DiscoveryStore(args.db) as store:
+                if args.report_command=="resources":
+                    result={"resources":store.db.execute("SELECT COUNT(*) FROM downloadable_resources").fetchone()[0],
+                            "by_format":[dict(x) for x in store.db.execute("SELECT format,COUNT(*) AS count FROM downloadable_resources GROUP BY format ORDER BY count DESC")],
+                            "by_rights":[dict(x) for x in store.db.execute("SELECT rights_status,COUNT(*) AS count FROM downloadable_resources GROUP BY rights_status")]}
+                elif args.report_command=="coverage":
+                    result={"source_records":store.db.execute("SELECT COUNT(*) FROM source_records").fetchone()[0],
+                            "entities":store.db.execute("SELECT COUNT(*) FROM entities").fetchone()[0],
+                            "website_captures":store.db.execute("SELECT COUNT(*) FROM website_captures").fetchone()[0],
+                            "resources":store.db.execute("SELECT COUNT(*) FROM downloadable_resources").fetchone()[0],
+                            "sources":[dict(x) for x in store.db.execute("SELECT source_id,COUNT(*) AS records FROM source_records GROUP BY source_id ORDER BY records DESC")]}
+                else:
+                    result={"jobs":[dict(x) for x in store.db.execute("SELECT input_format,status,COUNT(*) AS jobs,SUM(records_seen) AS seen,SUM(records_imported) AS imported,SUM(records_rejected) AS rejected FROM ingestion_jobs GROUP BY input_format,status")]}
+            print(json.dumps(result,indent=2,sort_keys=True)); return 0
         if args.command=="catalog" and args.catalog_command=="validate":
             with DiscoveryStore(args.db) as store:
                 integrity=store.db.execute("PRAGMA integrity_check").fetchone()[0]
@@ -208,7 +265,9 @@ def main(argv:list[str]|None=None)->int:
                 if args.catalog_command=="import":
                     count=catalog.import_jsonl(args.file); print(f"Imported {count} source record(s); catalog total: {catalog.count()}")
                 elif args.catalog_command=="search":
-                    for record in catalog.search(args.query,source_id=args.source,rights_status=args.rights,platform=args.platform,limit=args.limit):
+                    for record in global_search(catalog.db,args.query,source_id=args.source,rights_status=args.rights,
+                                                platform=args.platform,resource_format=args.format,
+                                                date_from=args.date_from,date_to=args.date_to,limit=args.limit):
                         print(json.dumps(record,ensure_ascii=False,sort_keys=True))
                 elif args.catalog_command=="export":
                     count=catalog.export_jsonl(args.output); print(f"Exported {count} source record(s) -> {args.output}")
