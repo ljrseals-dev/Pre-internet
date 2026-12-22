@@ -1,6 +1,6 @@
 """Streaming reader for official Wikidata entity JSONL dumps (plain or bzip2)."""
 from __future__ import annotations
-import bz2, json
+import bz2, gzip, json
 from pathlib import Path
 from typing import Iterator
 
@@ -14,7 +14,7 @@ def iter_wikidata_dump(path: str|Path, *, offset: int=0, limit: int|None=None) -
     target=Path(path)
     if not target.is_file(): raise FileNotFoundError(target)
     if offset<0 or (limit is not None and limit<1): raise ValueError("invalid dump offset or limit")
-    opener=bz2.open if target.suffix.lower()==".bz2" else open
+    opener=bz2.open if target.suffix.lower()==".bz2" else gzip.open if target.suffix.lower()==".gz" else open
     count=0
     with opener(target,"rb") as stream:
         if offset: stream.seek(offset)
@@ -24,8 +24,10 @@ def iter_wikidata_dump(path: str|Path, *, offset: int=0, limit: int|None=None) -
             if not raw: break
             line_number+=1
             next_offset=stream.tell()
-            if not raw.strip(): continue
-            try: entity=json.loads(raw)
+            stripped=raw.strip()
+            if not stripped or stripped in {b"[",b"]"}: continue
+            if stripped.endswith(b","): stripped=stripped[:-1].rstrip()
+            try: entity=json.loads(stripped)
             except (UnicodeDecodeError,json.JSONDecodeError) as exc:
                 raise ValueError(f"invalid Wikidata dump JSON at stream offset {next_offset-len(raw)}") from exc
             if not isinstance(entity,dict) or not isinstance(entity.get("id"),str):
