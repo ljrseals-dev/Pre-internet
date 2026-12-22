@@ -98,6 +98,9 @@ class DiscoveryStore:
         with self.db:
             if supersedes and not self.db.execute("SELECT 1 FROM rights_decisions WHERE decision_id=? AND source_id=? AND source_record_id=?",(supersedes,source_id,record_id)).fetchone():
                 raise ValueError("superseded decision does not belong to this record")
+            current=self.db.execute("SELECT rights_status FROM source_records WHERE source_id=? AND source_record_id=?",(source_id,record_id)).fetchone()
+            if current and current["rights_status"] in {"restricted","prohibited"} and status != current["rights_status"]:
+                raise ValueError("restricted/prohibited source records cannot be overridden")
             prior=self.db.execute("SELECT rights_status FROM rights_decisions WHERE source_id=? AND source_record_id=? ORDER BY decided_at DESC LIMIT 1",(source_id,record_id)).fetchone()
             if prior and prior["rights_status"] in {"restricted","prohibited"} and status != prior["rights_status"]:
                 raise ValueError("restricted/prohibited rights decisions cannot be overridden")
