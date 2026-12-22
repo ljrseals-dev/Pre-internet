@@ -1,0 +1,47 @@
+import tempfile, unittest
+from pathlib import Path
+from preinternet.adapters import SourceAdapter, SourcePage
+from preinternet.discovery import DiscoveryStore, DiscoveryRunner, parse_date_precision
+
+class FakeAdapter(SourceAdapter):
+    source_id="fake"
+    def describe(self): return {"source_id":"fake"}
+    def validate_configuration(self,config): pass
+    def discover(self,query,checkpoint=None):
+        offset=int((checkpoint or {}).get("offset",0))
+        records=[{"id":f"r{n}","source_repository":"fake","url":f"https://example.org/{n}","title":f"record {n}","published_at":"1969","provenance":{"source_url":"https://example.org/api"}} for n in range(offset,min(offset+2,5))]
+        end=offset+len(records)
+        return SourcePage(records,{"offset":end},end>=5)
+    def normalize(self,record): return dict(record)
+
+class DiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); self.db=Path(self.tmp.name)/"catalog.sqlite"; self.store=DiscoveryStore(self.db)
+    def tearDown(self): self.store.close(); self.tmp.cleanup()
+    def test_migration_and_precision(self):
+        self.assertEqual(parse_date_precision("1969")["precision"],"year")
+        self.assertEqual(parse_date_precision("1969-04")["precision"],"month")
+        self.assertEqual(parse_date_precision("1969-04-07")["precision"],"day")
+        self.assertEqual(parse_date_precision(None)["precision"],"unknown")
+        self.assertEqual(self.store.db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0],2)
+    def test_dry_run_is_offline(self):
+        runner=DiscoveryRunner(self.store,{"fake":FakeAdapter()})
+        self.assertEqual(runner.run("fake",{})["status"],"dry_run")
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM discovery_jobs").fetchone()[0],0)
+    def test_explicit_authorization(self):
+        runner=DiscoveryRunner(self.store,{"fake":FakeAdapter()})
+        with self.assertRaises(PermissionError): runner.run("fake",{},dry_run=False)
+    def test_resume_and_deduplication(self):
+        runner=DiscoveryRunner(self.store,{"fake":FakeAdapter()})
+        first=runner.run("fake",{},limit=2,dry_run=False,network_authorized=True)
+        self.assertEqual(first["records_seen"],2)
+        second=runner.run("fake",{},limit=5,dry_run=False,network_authorized=True)
+        self.assertEqual(second["status"],"completed")
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM source_records WHERE source_id='fake'").fetchone()[0],5)
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM checkpoint_history").fetchone()[0],3)
+    def test_failed_persistence_does_not_advance_checkpoint(self):
+        job=self.store.start_job("fake",{})
+        with self.assertRaises(ValueError): self.store.persist_page(job,"fake",[{"id":"bad","source_repository":"wrong"}],{"offset":99})
+        self.assertIsNone(self.store.checkpoint("fake"))
+
+if __name__=="__main__": unittest.main()
