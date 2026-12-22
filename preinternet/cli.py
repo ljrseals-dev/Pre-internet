@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 from .acquisition import AcquisitionError,acquire_record,verify_manifest
 from .catalog import Catalog
+from .discovery import DiscoveryStore, DiscoveryRunner
 from .gopher import parse_gopher_menu
 from .internet_archive import discover_items,discover_scanned_files
 from .rfc import discover_rfcs
@@ -64,11 +65,94 @@ def parser()->argparse.ArgumentParser:
     search.add_argument("--source"); search.add_argument("--rights"); search.add_argument("--platform"); search.add_argument("--limit",type=int,default=50)
     export=sub.add_parser("export",help="Export source records as JSONL")
     export.add_argument("output",type=Path); export.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+
+    sources=commands.add_parser("sources",help="Inspect registered historical metadata sources")
+    source_sub=sources.add_subparsers(dest="sources_command",required=True)
+    source_sub.add_parser("list",help="List source registry entries")
+    inspect=source_sub.add_parser("inspect",help="Inspect one source")
+    inspect.add_argument("source_id")
+    discovery=commands.add_parser("discover",help="Run and inspect resumable metadata discovery jobs")
+    discovery_sub=discovery.add_subparsers(dest="discover_command",required=True)
+    run=discovery_sub.add_parser("run")
+    run.add_argument("source_id"); run.add_argument("--limit",type=int,default=500)
+    run.add_argument("--runtime",type=float,default=60); run.add_argument("--page-size",type=int,default=100)
+    run.add_argument("--query"); run.add_argument("--cutoff-year",type=int,default=1996)
+    run.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    run.add_argument("--execute",action="store_true",help="Authorize network discovery; default is dry-run")
+    resume=discovery_sub.add_parser("resume")
+    resume.add_argument("job_id"); resume.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    resume.add_argument("--limit",type=int,default=500); resume.add_argument("--execute",action="store_true")
+    for action in ("status","history"):
+        item=discovery_sub.add_parser(action); item.add_argument("job_id" if action=="status" else "source_id")
+        item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    rights=commands.add_parser("rights",help="Inspect append-only rights decisions")
+    rights_sub=rights.add_subparsers(dest="rights_command",required=True)
+    for action in ("inspect","history"):
+        item=rights_sub.add_parser(action); item.add_argument("record_id"); item.add_argument("--source",required=True)
+        item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    reports=commands.add_parser("report",help="Catalog and discovery reports")
+    reports_sub=reports.add_subparsers(dest="report_command",required=True)
+    reports_sub.add_parser("sources")
+    report_discovery=reports_sub.add_parser("discovery"); report_discovery.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+
     return root
 
 def main(argv:list[str]|None=None)->int:
     args=parser().parse_args(argv)
     try:
+
+        if args.command=="sources":
+            registry=json.loads((Path(__file__).parent/"source_registry.json").read_text(encoding="utf-8"))
+            entries=registry["sources"]
+            if args.sources_command=="list":
+                print(json.dumps(entries,indent=2,sort_keys=True))
+            else:
+                found=next((item for item in entries if item["source_id"]==args.source_id),None)
+                if found is None: raise ValueError(f"unknown source: {args.source_id}")
+                print(json.dumps(found,indent=2,sort_keys=True))
+            return 0
+        if args.command=="discover":
+            with DiscoveryStore(args.db) as store:
+                runner=DiscoveryRunner(store)
+                if args.discover_command=="run":
+                    query={"page_size":args.page_size}
+                    if args.source_id=="rfc-editor": query["cutoff_year"]=args.cutoff_year
+                    elif args.source_id=="internet-archive":
+                        if not args.query: raise ValueError("--query is required for Internet Archive")
+                        query["query"]=args.query
+                    result=runner.run(args.source_id,query,limit=args.limit,max_runtime=args.runtime,
+                                      dry_run=not args.execute,network_authorized=args.execute)
+                    print(json.dumps(result,indent=2,sort_keys=True)); return 0
+                if args.discover_command=="resume":
+                    prior=store.job(args.job_id)
+                    if prior is None: raise ValueError("unknown discovery job")
+                    query=json.loads(prior["query_json"])
+                    result=runner.run(prior["source_id"],query,limit=args.limit,dry_run=not args.execute,
+                                      network_authorized=args.execute)
+                    print(json.dumps(result,indent=2,sort_keys=True)); return 0
+                if args.discover_command=="status":
+                    result=store.job(args.job_id)
+                    if result is None: raise ValueError("unknown discovery job")
+                    print(json.dumps(result,indent=2,sort_keys=True)); return 0
+                rows=store.db.execute("SELECT * FROM checkpoint_history WHERE source_id=? ORDER BY history_id",(args.source_id,)).fetchall()
+                print(json.dumps([dict(row) for row in rows],indent=2,sort_keys=True)); return 0
+        if args.command=="rights":
+            with DiscoveryStore(args.db) as store:
+                rows=store.db.execute("SELECT * FROM rights_decisions WHERE source_id=? AND source_record_id=? ORDER BY decided_at",(args.source,args.record_id)).fetchall()
+                print(json.dumps([dict(row) for row in rows],indent=2,sort_keys=True)); return 0
+        if args.command=="report" and args.report_command=="sources":
+            registry=json.loads((Path(__file__).parent/"source_registry.json").read_text(encoding="utf-8"))
+            counts={}
+            for item in registry["sources"]: counts[item["status"]]=counts.get(item["status"],0)+1
+            print(json.dumps({"sources":len(registry["sources"]),"by_status":counts},indent=2,sort_keys=True)); return 0
+        if args.command=="report" and args.report_command=="discovery":
+            with DiscoveryStore(args.db) as store:
+                rows=store.db.execute("SELECT source_id,status,COUNT(*) AS jobs,SUM(records_seen) AS records FROM discovery_jobs GROUP BY source_id,status ORDER BY source_id,status").fetchall()
+                print(json.dumps([dict(row) for row in rows],indent=2,sort_keys=True)); return 0
+
+        if args.command=="catalog" and args.catalog_command=="migrate":
+            with DiscoveryStore(args.db) as store: print(f"Schema migrated; version {store.db.execute('SELECT MAX(version) FROM schema_migrations').fetchone()[0]}")
+            return 0
         if args.command=="catalog":
             with Catalog(args.db) as catalog:
                 if args.catalog_command=="import":
