@@ -42,6 +42,18 @@ class GlobalCatalogTests(unittest.TestCase):
         result=streaming_import(type("Store",(),{"db":self.db})(),path,"jsonl")
         self.assertEqual((result["records_seen"],result["records_imported"],result["records_rejected"]),(1,1,0))
         self.assertEqual(global_search(self.db,"ARPANET")[0]["id"],"r1")
+
+    def test_bounded_10k_jsonl_import(self):
+        path=Path(self.tmp.name)/"ten-thousand.jsonl"
+        with path.open("w",encoding="utf-8") as stream:
+            for n in range(10000):
+                row={"id":f"r{n}","source_repository":"synthetic","url":f"https://example.org/{n}",
+                     "title":f"record {n}","rights_status":"unknown",
+                     "provenance":{"source_url":"https://example.org/index"}}
+                stream.write(json.dumps(row)+"\\n")
+        result=streaming_import(type("Store",(),{"db":self.db})(),path,"jsonl")
+        self.assertEqual(result["records_imported"],10000)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM source_records").fetchone()[0],10000)
     def test_bad_rows_are_quarantined(self):
         path=Path(self.tmp.name)/"bad.jsonl"; path.write_text('{"id":"missing"}\n{bad-json}\n',encoding="utf-8")
         result=streaming_import(self,path,"jsonl")
