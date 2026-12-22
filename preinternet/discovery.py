@@ -96,6 +96,20 @@ class DiscoveryStore:
                     date=parse_date_precision(extra.get(f"{date_kind}_original") or record.get(date_kind))
                     self.db.execute("""INSERT INTO normalized_dates VALUES(?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id,date_kind) DO UPDATE SET original_value=excluded.original_value,precision=excluded.precision,start_value=excluded.start_value,end_value=excluded.end_value""",
                     (source_id,rid,date_kind,date["original"],date["precision"],date["start"],date["end"]))
+                if source_id=="common-crawl" and extra.get("warc_filename"):
+                    from .global_catalog import add_website_capture
+                    add_website_capture(self.db,{"source_id":source_id,"source_record_id":rid,
+                        "original_url":record["url"],"captured_at":extra.get("timestamp_raw") or record.get("captured_at") or "",
+                        "crawl_id":extra.get("crawl_id") or "unknown","mime_type":extra.get("mime_type"),
+                        "http_status":int(extra["http_status"]) if str(extra.get("http_status","")).isdigit() else None,
+                        "digest":extra.get("digest"),"warc_filename":extra.get("warc_filename"),
+                        "warc_offset":extra.get("warc_offset"),"warc_length":extra.get("warc_length"),
+                        "provenance":record["provenance"]})
+                if source_id in {"wikidata","wikidata-dump"}:
+                    from .global_catalog import upsert_entity
+                    entity_id=upsert_entity(self.db,"wikidata_item",record,entity_id=rid)
+                    self.db.execute("INSERT OR IGNORE INTO entity_identifiers(namespace,identifier,entity_id,source_id,evidence_json) VALUES(?,?,?,?,?)",
+                                    ("wikidata_qid",rid,entity_id,source_id,json.dumps(record.get("provenance",{}),sort_keys=True)))
             if checkpoint is not None:
                 encoded=json.dumps(checkpoint,sort_keys=True)
                 self.db.execute("INSERT INTO discovery_checkpoints VALUES(?,?,?) ON CONFLICT(source_id) DO UPDATE SET checkpoint_json=excluded.checkpoint_json,updated_at=excluded.updated_at",(source_id,encoded,now))
