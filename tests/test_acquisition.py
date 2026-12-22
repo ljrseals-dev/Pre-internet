@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from preinternet.acquisition import AcquisitionError, validate_url, verify_manifest
+from preinternet.acquisition import AcquisitionError, acquire_record, validate_url, verify_manifest
 from preinternet.cli import load_jsonl
 
 
@@ -31,6 +31,16 @@ class AcquisitionSafetyTests(unittest.TestCase):
     def test_private_ip_rejected(self, _mock_dns):
         with self.assertRaises(AcquisitionError):
             validate_url("https://example.org/file", {"example.org"})
+
+    def test_unknown_rights_override_is_disabled(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(AcquisitionError):
+                acquire_record({"url":"https://example.org/x","rights_status":"unknown"},Path(temp),{"example.org"},allow_unknown_rights=True)
+
+    def test_approved_status_requires_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(AcquisitionError):
+                acquire_record({"url":"https://example.org/x","rights_status":"approved"},Path(temp),{"example.org"})
 
     def test_manifest_checksum_verification(self):
         with tempfile.TemporaryDirectory() as temp:
