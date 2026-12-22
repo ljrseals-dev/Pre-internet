@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 from .adapters import ADAPTERS, SourceAdapter
+from .catalog import Catalog
 
 RIGHTS_STATES = {"unknown","metadata_only","review_required","approved","restricted","prohibited","public_domain_verified","license_verified"}
 def utc_now(): return datetime.now(timezone.utc).isoformat()
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS checkpoint_history(history_id INTEGER PRIMARY KEY AUT
 class DiscoveryStore:
     def __init__(self,database):
         self.path=Path(database); self.path.parent.mkdir(parents=True,exist_ok=True)
+        Catalog(self.path).close()  # create/retain the legacy catalog tables before additive migration
         self.db=sqlite3.connect(str(self.path),timeout=30); self.db.row_factory=sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON"); self.db.execute("PRAGMA busy_timeout=30000"); self.db.execute("PRAGMA journal_mode=WAL")
         self.migrate()
@@ -70,7 +72,7 @@ class DiscoveryStore:
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id) DO UPDATE SET title=excluded.title,description=excluded.description,platform=excluded.platform,published_at=excluded.published_at,rights_status=excluded.rights_status,payload_json=excluded.payload_json,last_seen_at=excluded.last_seen_at""",
                 (source_id,rid,record.get("title"),record.get("description"),record.get("platform"),record.get("published_at"),rights,"pending",record.get("ocr_status","not_processed"),json.dumps(record,ensure_ascii=False,sort_keys=True),first,now))
                 if "published_at" in record:
-                    date=parse_date_precision(record.get("published_at"))
+                    date=parse_date_precision((record.get("extra") or {}).get("published_date_original") or record.get("published_at"))
                     self.db.execute("""INSERT INTO normalized_dates VALUES(?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id,date_kind) DO UPDATE SET original_value=excluded.original_value,precision=excluded.precision,start_value=excluded.start_value,end_value=excluded.end_value""",
                     (source_id,rid,"published_at",date["original"],date["precision"],date["start"],date["end"]))
             if checkpoint is not None:
