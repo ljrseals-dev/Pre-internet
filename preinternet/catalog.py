@@ -19,6 +19,10 @@ def _records(path: Path) -> Iterator[dict[str, Any]]:
                 if not isinstance(row.get(key),str) or not row[key].strip(): raise ValueError(f"{path}:{number}: {key} must be a non-empty string")
             if not isinstance(row.get("provenance"),dict) or not isinstance(row["provenance"].get("source_url"),str):
                 raise ValueError(f"{path}:{number}: provenance.source_url is required")
+            rights=row.get("rights_status","unknown")
+            decision=row.get("rights_decision") or {}
+            if rights in {"approved","public_domain_verified","license_verified"} and (decision.get("status")!=rights or not decision.get("reviewer") or not decision.get("evidence")):
+                raise ValueError(f"{path}:{number}: approved or verified rights require evidence-backed rights_decision")
             yield row
 
 class Catalog:
