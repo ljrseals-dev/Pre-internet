@@ -165,7 +165,9 @@ class DiscoveryRunner:
             while seen<limit and not complete and time.monotonic()-started<max_runtime:
                 page=None
                 for attempt in range(retry_limit+1):
-                    try: page=adapter.discover(query,checkpoint); break
+                    try:
+                        request_query=dict(query); request_query["_remaining_limit"]=limit-seen
+                        page=adapter.discover(request_query,checkpoint); break
                     except Exception:
                         if attempt==retry_limit: raise
                         time.sleep(min(2**attempt,30))
