@@ -98,6 +98,7 @@ def parser()->argparse.ArgumentParser:
     reports_sub=reports.add_subparsers(dest="report_command",required=True)
     reports_sub.add_parser("sources")
     report_discovery=reports_sub.add_parser("discovery"); report_discovery.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    report_manifest=reports_sub.add_parser("manifest"); report_manifest.add_argument("manifest",type=Path)
 
     return root
 
@@ -144,6 +145,11 @@ def main(argv:list[str]|None=None)->int:
             with DiscoveryStore(args.db) as store:
                 rows=store.db.execute("SELECT * FROM rights_decisions WHERE source_id=? AND source_record_id=? ORDER BY decided_at",(args.source,args.record_id)).fetchall()
                 print(json.dumps([dict(row) for row in rows],indent=2,sort_keys=True)); return 0
+        if args.command=="report" and args.report_command=="manifest":
+            records=load_jsonl(args.manifest); counts={}
+            for record in records:
+                status=str(record.get("download_status","unknown")); counts[status]=counts.get(status,0)+1
+            print(json.dumps({"records":len(records),"download_status":counts},indent=2,sort_keys=True)); return 0
         if args.command=="report" and args.report_command=="sources":
             registry=json.loads((Path(__file__).parent/"source_registry.json").read_text(encoding="utf-8"))
             counts={}
