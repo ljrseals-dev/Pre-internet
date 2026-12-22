@@ -49,6 +49,14 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn(decision,saved["payload_json"])
         with self.assertRaises(ValueError): self.store.record_rights_decision("fake","rights-1","approved",{"evidence":"override"},"reviewer@example.org",decision)
 
+    def test_limit_never_commits_partial_page_checkpoint(self):
+        runner=DiscoveryRunner(self.store,{"fake":FakeAdapter()})
+        result=runner.run("fake",{},limit=3,dry_run=False,network_authorized=True)
+        self.assertEqual(result["status"],"bounded")
+        self.assertEqual(result["records_seen"],2)
+        self.assertEqual(self.store.checkpoint("fake"),{"offset":2})
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM source_records WHERE source_id='fake'").fetchone()[0],2)
+
     def test_failed_persistence_does_not_advance_checkpoint(self):
         job=self.store.start_job("fake",{})
         with self.assertRaises(ValueError): self.store.persist_page(job,"fake",[{"id":"bad","source_repository":"wrong"}],{"offset":99})
