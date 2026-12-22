@@ -36,7 +36,7 @@ class WikidataDumpTests(unittest.TestCase):
         rows=[{"id":"Q30","labels":{"en":{"value":"Thirty"}}},{"id":"Q31","labels":{"en":{"value":"Thirty One"}}}]
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"entities.json"
-            path.write_text("[\\n"+json.dumps(rows[0])+",\\n"+json.dumps(rows[1])+"\\n]\\n",encoding="utf-8")
+            path.write_text("[\n"+json.dumps(rows[0])+",\n"+json.dumps(rows[1])+"\n]\n",encoding="utf-8")
             parsed=list(iter_wikidata_dump(path))
             self.assertEqual([item[2]["id"] for item in parsed],["Q30","Q31"])
     def test_invalid_entity_row_rejected(self):
