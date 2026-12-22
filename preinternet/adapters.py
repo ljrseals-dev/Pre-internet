@@ -159,7 +159,7 @@ class CommonCrawlAdapter(SourceAdapter):
     def normalize(self, row):
         import hashlib
         from datetime import datetime
-        identity = "|".join((str(row.get("url")), str(row.get("timestamp")), str(row.get("digest", ""))))
+        identity = "|".join((str(row.get("crawl")),str(row.get("url")),str(row.get("timestamp")),str(row.get("digest",""))))
         capture_time = str(row["timestamp"])
         published = None
         if len(capture_time) == 14 and capture_time.isdigit():
