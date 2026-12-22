@@ -18,7 +18,7 @@ Discovery is dry-run by default. --execute explicitly authorizes network access.
 ## Global catalog operations
 
 ```sh
-preinternet discover run common-crawl --crawl-id CC-MAIN-2025-43 --url-pattern 'example.org/*' --limit 100 --execute
+preinternet sources collections --execute\npreinternet discover run common-crawl --crawl-id CC-MAIN-2025-43 --url-pattern 'example.org/*' --limit 100 --execute
 preinternet discover run wikidata --query 'ARPANET' --limit 100 --execute
 preinternet import jsonl records.jsonl
 preinternet import csv records.csv
