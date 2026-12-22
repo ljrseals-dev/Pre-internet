@@ -50,7 +50,7 @@ class GlobalCatalogTests(unittest.TestCase):
                 row={"id":f"r{n}","source_repository":"synthetic","url":f"https://example.org/{n}",
                      "title":f"record {n}","rights_status":"unknown",
                      "provenance":{"source_url":"https://example.org/index"}}
-                stream.write(json.dumps(row)+"\\n")
+                stream.write(json.dumps(row)+"\n")
         result=streaming_import(type("Store",(),{"db":self.db})(),path,"jsonl")
         self.assertEqual(result["records_imported"],10000)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM source_records").fetchone()[0],10000)
