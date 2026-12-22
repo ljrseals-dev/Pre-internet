@@ -72,6 +72,7 @@ def parser()->argparse.ArgumentParser:
     sources=commands.add_parser("sources",help="Inspect registered historical metadata sources")
     source_sub=sources.add_subparsers(dest="sources_command",required=True)
     source_sub.add_parser("list",help="List source registry entries")
+    source_sub.add_parser("collections",help="Discover official Common Crawl collection IDs")
     inspect=source_sub.add_parser("inspect",help="Inspect one source")
     inspect.add_argument("source_id")
     discovery=commands.add_parser("discover",help="Run and inspect resumable metadata discovery jobs")
@@ -174,6 +175,9 @@ def main(argv:list[str]|None=None)->int:
             entries=registry["sources"]
             if args.sources_command=="list":
                 print(json.dumps(entries,indent=2,sort_keys=True))
+            elif args.sources_command=="collections":
+                from .adapters import CommonCrawlAdapter
+                print(json.dumps(CommonCrawlAdapter().list_collections(),indent=2,sort_keys=True))
             else:
                 found=next((item for item in entries if item["source_id"]==args.source_id),None)
                 if found is None: raise ValueError(f"unknown source: {args.source_id}")
