@@ -24,7 +24,20 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [
+        "RFC number",
+        "title",
+        "authors",
+        "publication date",
+        "status",
+        "obsoletes",
+        "updates",
+        "related RFCs",
+        "document URL"
+      ],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "internet-archive",
@@ -49,7 +62,22 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [
+        "identifier",
+        "title",
+        "creator",
+        "collection",
+        "media type",
+        "date",
+        "metadata URL",
+        "file name",
+        "format",
+        "file size",
+        "file checksum"
+      ],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "common-crawl",
@@ -75,7 +103,22 @@
         "Third-party captured content retains its own rights and terms."
       ],
       "authentication": "none_for_public_index",
-      "pagination": "page/pageSize CDX compressed-block pagination"
+      "pagination": "page/pageSize CDX compressed-block pagination",
+      "available_metadata_fields": [
+        "capture URL",
+        "timestamp",
+        "MIME type",
+        "HTTP status",
+        "digest",
+        "WARC filename",
+        "WARC offset",
+        "WARC length",
+        "detected MIME",
+        "languages",
+        "encoding"
+      ],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "wikidata",
@@ -102,7 +145,20 @@
         "Dump reader is local-file based; automated remote dump download is not implemented."
       ],
       "authentication": "none_for_public_read",
-      "pagination": "numeric continue offset for search; uncompressed stream offset for local dump reader"
+      "pagination": "numeric continue offset for search; uncompressed stream offset for local dump reader",
+      "available_metadata_fields": [
+        "QID",
+        "labels",
+        "descriptions",
+        "aliases",
+        "claims",
+        "external identifier claims",
+        "sitelinks",
+        "last revision ID",
+        "modified timestamp"
+      ],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "loc",
@@ -124,7 +180,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "europeana",
@@ -146,7 +205,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "hathitrust",
@@ -167,7 +229,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "cern",
@@ -188,7 +253,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "slac",
@@ -209,7 +277,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "huggingface-datasets",
@@ -231,7 +302,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "gdelt",
@@ -252,7 +326,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "http-archive",
@@ -273,7 +350,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "usenet-archives",
@@ -293,7 +373,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "gopher-archives",
@@ -313,7 +396,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "ftp-indexes",
@@ -333,7 +419,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "reddit-public",
@@ -355,7 +444,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "bluesky-public",
@@ -376,7 +468,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "mastodon-public",
@@ -397,7 +492,10 @@
       "known_restrictions": [
         "Metadata discovery does not grant content acquisition rights.",
         "Verify current official terms and access conditions before integration."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "arquivo-pt",
@@ -421,7 +519,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "uk-web-archive",
@@ -445,7 +546,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "loc-web-archives",
@@ -469,7 +573,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "stanford-web-archive",
@@ -493,7 +600,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "memento",
@@ -517,7 +627,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "ietf-datatracker",
@@ -541,7 +654,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "internet-society",
@@ -565,7 +681,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "usenix",
@@ -589,7 +708,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "acm-digital-library",
@@ -613,7 +735,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "ieee-xplore",
@@ -637,7 +762,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "nasa-ntrs",
@@ -661,7 +789,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "open-library",
@@ -685,7 +816,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "project-gutenberg",
@@ -709,7 +843,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "dpla",
@@ -733,7 +870,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "smithsonian-open-access",
@@ -757,7 +897,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "biodiversity-heritage-library",
@@ -781,7 +924,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "gallica",
@@ -805,7 +951,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "crossref",
@@ -829,7 +978,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "openalex",
@@ -853,7 +1005,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "semantic-scholar",
@@ -877,7 +1032,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "arxiv",
@@ -901,7 +1059,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "pubmed",
@@ -925,7 +1086,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "core",
@@ -949,7 +1113,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "doaj",
@@ -973,7 +1140,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "zenodo",
@@ -997,7 +1167,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "datacite",
@@ -1021,7 +1194,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "software-heritage",
@@ -1045,7 +1221,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "sourceforge",
@@ -1069,7 +1248,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "debian-archive",
@@ -1093,7 +1275,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "github-public",
@@ -1117,7 +1302,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "public-mailing-lists",
@@ -1141,7 +1329,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     },
     {
       "source_id": "public-rss-feeds",
@@ -1165,7 +1356,10 @@
       "known_restrictions": [
         "Registry entry is not an implemented adapter.",
         "Verify official API, terms, rate limits, authentication and item-level rights before access."
-      ]
+      ],
+      "available_metadata_fields": [],
+      "historical_coverage": "Not yet verified; consult the source's official collection documentation.",
+      "estimated_catalog_coverage": null
     }
   ]
 }
