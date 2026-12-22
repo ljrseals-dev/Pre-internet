@@ -116,6 +116,7 @@ class CommonCrawlAdapter(SourceAdapter):
                 raise ValueError("CDXJ capture URL is invalid")
             if not str(row["offset"]).isdigit() or not str(row["length"]).isdigit():
                 raise ValueError("CDXJ WARC locator is invalid")
+            row["crawl"] = query["crawl_id"]
             records.append(row)
         next_page = page + 1
         return SourcePage(records, {"page": next_page, "crawl_id": query["crawl_id"],
