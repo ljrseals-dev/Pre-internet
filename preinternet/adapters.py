@@ -60,4 +60,141 @@ class InternetArchiveAdapter(SourceAdapter):
         return SourcePage(records, {"page": page_no+1}, len(records) < size)
     def normalize(self, record): return dict(record)
 
-ADAPTERS = {"rfc-editor": RfcEditorAdapter, "internet-archive": InternetArchiveAdapter}
+
+class CommonCrawlAdapter(SourceAdapter):
+    """Metadata-only CDXJ adapter; WARC payloads are never fetched."""
+    source_id = "common-crawl"
+    api_version = "cdxj-index"
+    request_delay_seconds = 3.0
+
+    def describe(self):
+        return {"source_id": self.source_id, "name": "Common Crawl CDXJ Index",
+                "homepage": "https://commoncrawl.org/", "api": "https://index.commoncrawl.org/"}
+
+    def validate_configuration(self, config):
+        import re
+        crawl = config.get("crawl_id")
+        pattern = config.get("url")
+        if not isinstance(crawl, str) or not re.fullmatch(r"CC-MAIN-\\d{4}-\\d{2}", crawl):
+            raise ValueError("crawl_id must match CC-MAIN-YYYY-NN")
+        if not isinstance(pattern, str) or not pattern.strip() or len(pattern)>2048 or any(ch in pattern for ch in "\\r\\n"):
+            raise ValueError("url must be a non-empty CDX URL pattern")
+        page_size = config.get("page_size", 5)
+        if not isinstance(page_size, int) or not 1 <= page_size <= 20:
+            raise ValueError("page_size must be 1..20 CDX blocks")
+        page = int((config.get("_checkpoint") or {}).get("page", 0))
+        if page < 0: raise ValueError("page must be non-negative")
+
+    def discover(self, query, checkpoint=None):
+        import hashlib, json, urllib.parse
+        from urllib.error import HTTPError
+        from .acquisition import AcquisitionError, _safe_request
+        self.validate_configuration(query)
+        page = int((checkpoint or {}).get("page", 0))
+        params = {"url": query["url"], "output": "json",
+                  "pageSize": str(query.get("page_size", 5)), "page": str(page)}
+        for key in ("filter", "matchType", "from", "to"):
+            if query.get(key) is not None: params[key] = str(query[key])
+        endpoint = "https://index.commoncrawl.org/" + query["crawl_id"] + "-index?" + urllib.parse.urlencode(params)
+        try:
+            with _safe_request(endpoint, {"index.commoncrawl.org"}, float(query.get("timeout", 30))) as response:
+                raw = response.read(8 * 1024 * 1024 + 1)
+        except AcquisitionError as exc:
+            # The CDX service uses 404 for a query with no captures.
+            if "404" in str(exc): return SourcePage([], {"page": page + 1}, True)
+            raise
+        if len(raw) > 8 * 1024 * 1024: raise ValueError("Common Crawl page exceeded 8 MiB")
+        records = []
+        for line_no, line in enumerate(raw.decode("utf-8").splitlines(), 1):
+            if not line.strip(): continue
+            try: row = json.loads(line)
+            except json.JSONDecodeError as exc: raise ValueError(f"invalid CDXJ JSON line {line_no}") from exc
+            if not isinstance(row, dict): raise ValueError("CDXJ record must be an object")
+            for key in ("url", "timestamp", "filename", "offset", "length"):
+                if key not in row: raise ValueError(f"CDXJ record missing {key}")
+            if not isinstance(row["url"], str) or not row["url"].startswith(("http://", "https://")):
+                raise ValueError("CDXJ capture URL is invalid")
+            if not str(row["offset"]).isdigit() or not str(row["length"]).isdigit():
+                raise ValueError("CDXJ WARC locator is invalid")
+            records.append(row)
+        next_page = page + 1
+        return SourcePage(records, {"page": next_page, "crawl_id": query["crawl_id"],
+                                    "query_fingerprint": hashlib.sha256(query["url"].encode()).hexdigest()},
+                          len(records) == 0)
+
+    def normalize(self, row):
+        import hashlib
+        from datetime import datetime
+        identity = "|".join((str(row.get("url")), str(row.get("timestamp")), str(row.get("digest", ""))))
+        capture_time = str(row["timestamp"])
+        published = None
+        if len(capture_time) == 14 and capture_time.isdigit():
+            published = datetime.strptime(capture_time, "%Y%m%d%H%M%S").replace(tzinfo=__import__("datetime").timezone.utc).isoformat()
+        return {"id": hashlib.sha256(identity.encode()).hexdigest(),
+                "url": row["url"], "platform": "common-crawl", "captured_at": published,
+                "rights_status": "unknown",
+                "extra": {"crawl_id": row.get("crawl"), "timestamp_raw": capture_time,
+                          "mime_type": row.get("mime"), "mime_detected": row.get("mime-detected"),
+                          "http_status": row.get("status"), "digest": row.get("digest"),
+                          "warc_filename": row.get("filename"), "warc_offset": int(row["offset"]),
+                          "warc_length": int(row["length"]), "languages": row.get("languages")},
+                "provenance": {"source_url": "https://index.commoncrawl.org/",
+                               "source_record_url": row["url"], "crawl_id": row.get("crawl")}}
+
+class WikidataAdapter(SourceAdapter):
+    """Bounded wbsearchentities metadata adapter; bulk dumps use the dump reader."""
+    source_id = "wikidata"
+    api_version = "wikibase-wbsearchentities"
+    request_delay_seconds = 1.0
+
+    def describe(self):
+        return {"source_id": self.source_id, "name": "Wikidata",
+                "homepage": "https://www.wikidata.org/", "api": "https://www.wikidata.org/w/api.php"}
+
+    def validate_configuration(self, config):
+        if not isinstance(config.get("search"), str) or not config["search"].strip():
+            raise ValueError("search is required")
+        language = config.get("language", "en")
+        if not isinstance(language, str) or not language.isalpha() or len(language)>12:
+            raise ValueError("language must be a valid language code")
+        limit = config.get("page_size", 50)
+        if not isinstance(limit, int) or not 1 <= limit <= 50: raise ValueError("page_size must be 1..50")
+        offset = int((config.get("_checkpoint") or {}).get("continue", 0))
+        if offset < 0 or offset > 10000: raise ValueError("Wikidata search continuation exceeds supported bound")
+
+    def discover(self, query, checkpoint=None):
+        import json, urllib.parse
+        from .acquisition import _safe_request
+        self.validate_configuration(query)
+        offset = int((checkpoint or {}).get("continue", 0))
+        params = {"action":"wbsearchentities", "search":query["search"],
+                  "language":query.get("language","en"), "type":"item",
+                  "limit":str(query.get("page_size",50)), "continue":str(offset), "format":"json"}
+        endpoint = "https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(params)
+        with _safe_request(endpoint, {"www.wikidata.org"}, float(query.get("timeout",30))) as response:
+            raw = response.read(4 * 1024 * 1024 + 1)
+        if len(raw)>4*1024*1024: raise ValueError("Wikidata response exceeded 4 MiB")
+        payload=json.loads(raw)
+        if not isinstance(payload,dict) or not isinstance(payload.get("search"),list):
+            raise ValueError("Wikidata search response is malformed")
+        rows=payload["search"]
+        records=[]
+        for row in rows:
+            if not isinstance(row,dict) or not isinstance(row.get("id"),str): continue
+            records.append(row)
+        next_offset=offset+len(rows)
+        complete=len(rows)<int(query.get("page_size",50)) or next_offset>=10000
+        return SourcePage(records, {"continue":next_offset, "search":query["search"],
+                                    "language":query.get("language","en")}, complete)
+
+    def normalize(self, row):
+        qid=row["id"]
+        return {"id":qid, "url":row.get("concepturi") or f"https://www.wikidata.org/entity/{qid}",
+                "title":row.get("label"), "description":row.get("description"),
+                "platform":"wikidata", "rights_status":"metadata_only",
+                "extra":{"qid":qid,"aliases":row.get("aliases",[]),"match":row.get("match"),
+                         "language":row.get("repository","wikidata")},
+                "provenance":{"source_url":"https://www.wikidata.org/w/api.php",
+                              "source_record_url":row.get("concepturi")}}
+
+\nADAPTERS = {"rfc-editor": RfcEditorAdapter, "internet-archive": InternetArchiveAdapter, "common-crawl": CommonCrawlAdapter, "wikidata": WikidataAdapter}
