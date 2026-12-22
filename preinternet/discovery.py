@@ -63,14 +63,15 @@ class DiscoveryStore:
                 payload["rights_status"]="review_required"
                 self.db.execute("UPDATE source_records SET rights_status=?,payload_json=? WHERE source_id=? AND source_record_id=?",
                                 ("review_required",json.dumps(payload,ensure_ascii=False,sort_keys=True),row["source_id"],row["source_record_id"]))
-    def checkpoint(self,source_id):
-        row=self.db.execute("SELECT checkpoint_json FROM discovery_checkpoints WHERE source_id=?",(source_id,)).fetchone()
+    def checkpoint(self,source_id,scope=None):
+        key=scope or source_id
+        row=self.db.execute("SELECT checkpoint_json FROM discovery_checkpoints WHERE source_id=?",(key,)).fetchone()
         return json.loads(row["checkpoint_json"]) if row else None
     def start_job(self,source_id,query):
         job=str(uuid.uuid4())
         with self.db: self.db.execute("INSERT INTO discovery_jobs(job_id,source_id,status,query_json,started_at) VALUES (?,?,?,?,?)",(job,source_id,"running",json.dumps(dict(query),sort_keys=True),utc_now()))
         return job
-    def persist_page(self,job_id,source_id,records,checkpoint):
+    def persist_page(self,job_id,source_id,records,checkpoint,checkpoint_key=None):
         now=utc_now()
         with self.db:
             for record in records:
@@ -115,7 +116,8 @@ class DiscoveryStore:
                                     ("wikidata_qid",rid,entity_id,source_id,json.dumps(record.get("provenance",{}),sort_keys=True)))
             if checkpoint is not None:
                 encoded=json.dumps(checkpoint,sort_keys=True)
-                self.db.execute("INSERT INTO discovery_checkpoints VALUES(?,?,?) ON CONFLICT(source_id) DO UPDATE SET checkpoint_json=excluded.checkpoint_json,updated_at=excluded.updated_at",(source_id,encoded,now))
+                key=checkpoint_key or source_id
+                self.db.execute("INSERT INTO discovery_checkpoints VALUES(?,?,?) ON CONFLICT(source_id) DO UPDATE SET checkpoint_json=excluded.checkpoint_json,updated_at=excluded.updated_at",(key,encoded,now))
                 self.db.execute("INSERT INTO checkpoint_history(job_id,source_id,checkpoint_json,committed_at,record_count) VALUES(?,?,?,?,?)",(job_id,source_id,encoded,now,len(records)))
             self.db.execute("UPDATE discovery_jobs SET records_seen=records_seen+?,pages_committed=pages_committed+1 WHERE job_id=?",(len(records),job_id))
     def record_rights_decision(self,source_id,record_id,status,evidence,reviewer,supersedes=None):
@@ -162,7 +164,10 @@ class DiscoveryRunner:
             with self.store.db: self.store.db.execute("UPDATE discovery_jobs SET status=?,finished_at=NULL,error=NULL WHERE job_id=?",("running",job))
         else:
             job=self.store.start_job(source_id,query)
-        checkpoint=self.store.checkpoint(source_id)
+        import hashlib
+        query_fingerprint=hashlib.sha256(json.dumps(dict(query),sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        checkpoint_key=f"{source_id}:{query_fingerprint}"
+        checkpoint=self.store.checkpoint(source_id,checkpoint_key)
         started=time.monotonic(); seen=0; complete=False
         try:
             while seen<limit and not complete and time.monotonic()-started<max_runtime:
@@ -184,7 +189,7 @@ class DiscoveryRunner:
                     record["provenance"]=dict(record.get("provenance") or {})
                     record["provenance"].update({"discovery_job_id":job,"discovered_at":utc_now(),"source_api_version":adapter.api_version,"normalization_version":1,"source_checkpoint":checkpoint})
                     normalized.append(record)
-                self.store.persist_page(job,source_id,normalized,page.checkpoint)
+                self.store.persist_page(job,source_id,normalized,page.checkpoint,checkpoint_key=checkpoint_key)
                 seen+=len(normalized); checkpoint=page.checkpoint; complete=page.complete or not page.records
                 if request_delay and not complete: time.sleep(request_delay)
             status="completed" if complete else "bounded"
