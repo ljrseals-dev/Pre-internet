@@ -218,7 +218,9 @@ def iter_jsonl(path: Path) -> Iterator[tuple[int,str,dict]]:
     with path.open(encoding="utf-8") as stream:
         for number,line in enumerate(stream,1):
             if not line.strip(): continue
-            yield number,line.rstrip("\n"),json.loads(line)
+            try: row=json.loads(line)
+            except json.JSONDecodeError as exc: row=exc
+            yield number,line.rstrip("\n"),row
 
 def iter_csv(path: Path) -> Iterator[tuple[int,str,dict]]:
     with path.open(encoding="utf-8",newline="") as stream:
@@ -239,6 +241,7 @@ def streaming_import(catalog, path: Path|str, fmt: str, quarantine: bool=True) -
         for number,raw,row in iterator:
             seen+=1
             try:
+                if isinstance(row,Exception): raise ValueError(f"invalid JSON: {row}")
                 if fmt=="csv":
                     for key in ("id","source_repository","url","title","description","platform","published_at","rights_status","ocr_status","download_status"):
                         if row.get(key)=="": row[key]=None
