@@ -107,8 +107,8 @@ def add_downloadable_resource(db, resource: dict) -> str:
     rights=resource.get("rights_status","unknown")
     if rights not in {"unknown","metadata_only","review_required","approved","restricted","prohibited","public_domain_verified","license_verified"}: raise ValueError("invalid rights status")
     rights_evidence=resource.get("rights_evidence",[])
-    if rights in {"approved","public_domain_verified","license_verified"} and not rights_evidence:
-        raise ValueError("verified or approved resource rights require supporting evidence")
+    if rights in {"approved","public_domain_verified","license_verified"} and (not isinstance(rights_evidence,(dict,list)) or not rights_evidence):
+        raise ValueError("verified or approved resource rights require object/list evidence")
     rid=resource.get("resource_id") or str(uuid.uuid5(uuid.NAMESPACE_URL,f'{resource["source_id"]}:{resource["source_record_id"]}:{resource["original_url"]}'))
     with db:
         db.execute("""INSERT INTO downloadable_resources VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
