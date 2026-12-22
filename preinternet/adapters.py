@@ -104,7 +104,7 @@ class CommonCrawlAdapter(SourceAdapter):
         self.validate_configuration(query)
         page = int((checkpoint or {}).get("page", 0))
         record_offset = int((checkpoint or {}).get("record_offset", 0))
-        fingerprint = hashlib.sha256(query["url"].encode()).hexdigest()
+        fingerprint = hashlib.sha256(json.dumps({k:query.get(k) for k in ("crawl_id","url","filter","matchType","from","to","page_size")},sort_keys=True).encode()).hexdigest()
         if checkpoint and (checkpoint.get("crawl_id") not in (None, query["crawl_id"]) or
                            checkpoint.get("query_fingerprint") not in (None, fingerprint)):
             raise ValueError("Common Crawl checkpoint belongs to a different crawl or URL query")
