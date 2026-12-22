@@ -111,9 +111,11 @@ class DiscoveryStore:
                         "provenance":record["provenance"]})
                 if source_id in {"wikidata","wikidata-dump"}:
                     from .global_catalog import upsert_entity
-                    entity_id=upsert_entity(self.db,"wikidata_item",record,entity_id=rid)
+                    entity_data=extra.get("entity_data") or {}
+                    entity_type="wikidata_property" if extra.get("type")=="property" or entity_data.get("type")=="property" else "wikidata_item"
+                    entity_id=upsert_entity(self.db,entity_type,record,entity_id=rid)
                     self.db.execute("INSERT OR IGNORE INTO entity_identifiers(namespace,identifier,entity_id,source_id,evidence_json) VALUES(?,?,?,?,?)",
-                                    ("wikidata_qid",rid,entity_id,source_id,json.dumps(record.get("provenance",{}),sort_keys=True)))
+                                    ("wikidata_entity_id",rid,entity_id,source_id,json.dumps(record.get("provenance",{}),sort_keys=True)))
             if checkpoint is not None:
                 encoded=json.dumps(checkpoint,sort_keys=True)
                 key=checkpoint_key or source_id
