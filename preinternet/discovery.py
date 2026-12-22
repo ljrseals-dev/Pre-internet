@@ -52,6 +52,8 @@ class DiscoveryStore:
         with self.db:
             self.db.executescript(MIGRATION_2)
             self.db.execute("INSERT OR IGNORE INTO schema_migrations VALUES (?,?)",(2,utc_now()))
+            from .global_catalog import migrate_global_schema
+            migrate_global_schema(self.db)
             valid=tuple(sorted(RIGHTS_STATES))
             placeholders=",".join("?" for _ in valid)
             legacy=self.db.execute(f"SELECT source_id,source_record_id,rights_status,payload_json FROM source_records WHERE rights_status NOT IN ({placeholders})",valid).fetchall()
