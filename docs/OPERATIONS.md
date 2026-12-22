@@ -13,3 +13,22 @@ Authorized discovery: python -m preinternet.cli discover run rfc-editor --limit 
 Internet Archive requires an explicit query, for example --query 'identifier:utzoo*'.
 
 Discovery is dry-run by default. --execute explicitly authorizes network access. Jobs are bounded by record limit and runtime. A database backup is recommended before migrations. Do not run multiple writers against the same SQLite catalog without coordinating write access.
+
+
+## Global catalog operations
+
+```sh
+preinternet discover run common-crawl --crawl-id CC-MAIN-2025-43 --url-pattern 'example.org/*' --limit 100 --execute
+preinternet discover run wikidata --query 'ARPANET' --limit 100 --execute
+preinternet import jsonl records.jsonl
+preinternet import csv records.csv
+preinternet import wikidata-dump entities.json.bz2 --limit 10000 --execute
+preinternet resources index resource-manifest.jsonl
+preinternet resources list --format pdf
+preinternet export csv catalog.csv
+preinternet report resources
+preinternet report coverage
+preinternet report ingestion
+```
+
+Local dump processing is dry-run by default and requires `--execute`. A dump resume uses the returned job ID and the same immutable file snapshot. bzip2 seek may decompress from the beginning.
