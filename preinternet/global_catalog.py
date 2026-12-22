@@ -181,23 +181,40 @@ def import_wikidata_dump(store, path: Path|str, *, limit=10000, batch_size=100, 
 def global_search(db, query="", *, source_id=None, rights_status=None, platform=None, resource_format=None,
                   date_from=None, date_to=None, limit=50):
     if not 1 <= limit <= 10000: raise ValueError("limit must be 1..10000")
-    clauses=[]; params=[]
+    clauses=[]; params=[]; join=""
     if query:
-        clauses.append("(r.title LIKE ? OR r.description LIKE ? OR r.source_record_id LIKE ?)")
-        term=f"%{query.strip()}%"; params.extend((term,term,term))
+        has_fts=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='source_records_fts'").fetchone()
+        if has_fts:
+            join=" JOIN source_records_fts f ON f.source_id=r.source_id AND f.source_record_id=r.source_record_id"
+            tokens=[token.replace('"','""') for token in query.split() if token.strip()]
+            if tokens: clauses.append("source_records_fts MATCH ?"); params.append(" AND ".join('"'+token+'"' for token in tokens))
+        else:
+            clauses.append("(r.title LIKE ? OR r.description LIKE ? OR r.source_record_id LIKE ?)")
+            term=f"%{query.strip()}%"; params.extend((term,term,term))
     if source_id: clauses.append("r.source_id=?"); params.append(source_id)
     if rights_status: clauses.append("r.rights_status=?"); params.append(rights_status)
     if platform: clauses.append("r.platform=?"); params.append(platform)
     if date_from: clauses.append("r.published_at>=?"); params.append(date_from)
     if date_to: clauses.append("r.published_at<=?"); params.append(date_to)
-    join=""
     if resource_format:
-        join=" JOIN downloadable_resources d ON d.source_id=r.source_id AND d.source_record_id=r.source_record_id"
+        join+=" JOIN downloadable_resources d ON d.source_id=r.source_id AND d.source_record_id=r.source_record_id"
         clauses.append("LOWER(d.format)=LOWER(?)"); params.append(resource_format.lstrip("."))
     where=" WHERE "+" AND ".join(clauses) if clauses else ""
-    rows=db.execute("SELECT DISTINCT r.payload_json FROM source_records r"+join+where+
-                    " ORDER BY r.published_at IS NULL,r.published_at,r.source_id,r.source_record_id LIMIT ?",
-                    (*params,limit)).fetchall()
+    sql="SELECT DISTINCT r.payload_json FROM source_records r"+join+where+" ORDER BY r.published_at IS NULL,r.published_at,r.source_id,r.source_record_id LIMIT ?"
+    try:
+        rows=db.execute(sql,(*params,limit)).fetchall()
+    except sqlite3.OperationalError:
+        if not query: raise
+        fallback=[clause for clause in clauses if clause!="source_records_fts MATCH ?"]
+        fallback_params=[value for value in params if value not in {" AND ".join('"'+token.replace('"','""')+'"' for token in query.split() if token.strip())}]
+        fallback.insert(0,"(r.title LIKE ? OR r.description LIKE ? OR r.source_record_id LIKE ?)")
+        term=f"%{query.strip()}%"; fallback_params=[term,term,term]+fallback_params
+        where=" WHERE "+" AND ".join(fallback)
+        rows=db.execute("SELECT DISTINCT r.payload_json FROM source_records r"+
+                        join.replace(" JOIN source_records_fts f ON f.source_id=r.source_id AND f.source_record_id=r.source_record_id","")+
+                        (" JOIN downloadable_resources d ON d.source_id=r.source_id AND d.source_record_id=r.source_record_id" if resource_format else "")+
+                        where+" ORDER BY r.published_at IS NULL,r.published_at,r.source_id,r.source_record_id LIMIT ?",
+                        (*fallback_params,limit)).fetchall()
     return [json.loads(row["payload_json"]) for row in rows]
 
 def export_csv(db, output: Path|str) -> int:
