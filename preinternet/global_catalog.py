@@ -174,7 +174,7 @@ def import_wikidata_dump(store, path: Path|str, *, limit=10000, batch_size=100, 
     except Exception as exc:
         store.finish_job(job_id,"failed",str(exc)); raise
 
-def global_search(db, query="", *, source_id=None, rights_status=None, resource_format=None,
+def global_search(db, query="", *, source_id=None, rights_status=None, platform=None, resource_format=None,
                   date_from=None, date_to=None, limit=50):
     if not 1 <= limit <= 10000: raise ValueError("limit must be 1..10000")
     clauses=[]; params=[]
@@ -183,6 +183,7 @@ def global_search(db, query="", *, source_id=None, rights_status=None, resource_
         term=f"%{query.strip()}%"; params.extend((term,term,term))
     if source_id: clauses.append("r.source_id=?"); params.append(source_id)
     if rights_status: clauses.append("r.rights_status=?"); params.append(rights_status)
+    if platform: clauses.append("r.platform=?"); params.append(platform)
     if date_from: clauses.append("r.published_at>=?"); params.append(date_from)
     if date_to: clauses.append("r.published_at<=?"); params.append(date_to)
     join=""
