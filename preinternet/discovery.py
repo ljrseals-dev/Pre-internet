@@ -91,7 +91,7 @@ class DiscoveryStore:
                     self.db.execute("DELETE FROM source_records_fts WHERE source_id=? AND source_record_id=?",(source_id,rid))
                     self.db.execute("INSERT INTO source_records_fts VALUES(?,?,?,?)",(source_id,rid,record.get("title") or "",record.get("description") or ""))
                 extra=record.get("extra") or {}
-                for date_kind in ("created_at","published_at","captured_at","digitized_at","ingested_at"):
+                for date_kind in ("created_at","published_at","captured_at","digitized_at","modified_at","ingested_at"):
                     if date_kind not in record and f"{date_kind}_original" not in extra: continue
                     date=parse_date_precision(extra.get(f"{date_kind}_original") or record.get(date_kind))
                     self.db.execute("""INSERT INTO normalized_dates VALUES(?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id,date_kind) DO UPDATE SET original_value=excluded.original_value,precision=excluded.precision,start_value=excluded.start_value,end_value=excluded.end_value""",
