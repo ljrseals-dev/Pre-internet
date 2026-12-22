@@ -85,6 +85,16 @@ class DiscoveryStore:
                 self.db.execute("INSERT INTO discovery_checkpoints VALUES(?,?,?) ON CONFLICT(source_id) DO UPDATE SET checkpoint_json=excluded.checkpoint_json,updated_at=excluded.updated_at",(source_id,encoded,now))
                 self.db.execute("INSERT INTO checkpoint_history(job_id,source_id,checkpoint_json,committed_at,record_count) VALUES(?,?,?,?,?)",(job_id,source_id,encoded,now,len(records)))
             self.db.execute("UPDATE discovery_jobs SET records_seen=records_seen+?,pages_committed=pages_committed+1 WHERE job_id=?",(len(records),job_id))
+    def record_rights_decision(self,source_id,record_id,status,evidence,reviewer,supersedes=None):
+        if status not in RIGHTS_STATES: raise ValueError("invalid rights status")
+        if not isinstance(evidence,(dict,list)) or not evidence: raise ValueError("rights evidence must be a non-empty object or list")
+        if not isinstance(reviewer,str) or not reviewer.strip(): raise ValueError("reviewer is required")
+        decision=str(uuid.uuid4()); now=utc_now()
+        with self.db:
+            if supersedes and not self.db.execute("SELECT 1 FROM rights_decisions WHERE decision_id=? AND source_id=? AND source_record_id=?",(supersedes,source_id,record_id)).fetchone():
+                raise ValueError("superseded decision does not belong to this record")
+            self.db.execute("INSERT INTO rights_decisions VALUES(?,?,?,?,?,?,?,?)",(decision,source_id,record_id,status,json.dumps(evidence,sort_keys=True),reviewer,now,supersedes))
+        return decision
     def job(self,job_id):
         row=self.db.execute("SELECT * FROM discovery_jobs WHERE job_id=?",(job_id,)).fetchone()
         return dict(row) if row else None
