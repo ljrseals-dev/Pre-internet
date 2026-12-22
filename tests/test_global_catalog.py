@@ -23,7 +23,8 @@ class GlobalCatalogTests(unittest.TestCase):
         resource=add_downloadable_resource(self.db,{"source_id":"ia","source_record_id":"book1",
             "parent_entity_id":entity,"original_url":"https://archive.org/download/book/book.pdf",
             "format":"pdf","mime_type":"application/pdf","size_bytes":123,"provenance":{"source_url":"https://archive.org/"}})
-        candidate=create_dedup_candidate(self.db,entity,"other-entity",0.8,"same identifier",{"isbn":"123"})
+        other=upsert_entity(self.db,"book",{"title":"same book"})
+        candidate=create_dedup_candidate(self.db,entity,other,0.8,"same identifier",{"isbn":"123"})
         self.assertTrue(capture); self.assertTrue(resource); self.assertTrue(candidate)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM website_captures").fetchone()[0],1)
         self.assertEqual(self.db.execute("SELECT rights_status FROM downloadable_resources").fetchone()[0],"unknown")
