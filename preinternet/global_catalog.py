@@ -133,6 +133,47 @@ def create_dedup_candidate(db,left_id,right_id,confidence,reason,evidence,algori
     return cid
 
 
+
+def import_wikidata_dump(store, path: Path|str, *, limit=10000, batch_size=100, resume_job_id=None):
+    from .wikidata_dump import iter_wikidata_dump, normalize_dump_entity
+    target=Path(path).resolve()
+    if not target.is_file() or limit<1 or not 1<=batch_size<=1000: raise ValueError("invalid dump path, limit or batch size")
+    stat=target.stat(); snapshot={"path":str(target),"size":stat.st_size,"mtime_ns":stat.st_mtime_ns}
+    source_id="wikidata-dump"
+    if resume_job_id:
+        job=store.job(resume_job_id)
+        if not job or job["source_id"]!=source_id: raise ValueError("resume job does not match Wikidata dump")
+        query=json.loads(job["query_json"])
+        if any(query.get(k)!=v for k,v in snapshot.items()): raise ValueError("dump file changed since the checkpoint was created")
+        checkpoint=store.checkpoint(source_id) or {}
+        if any(checkpoint.get(k)!=v for k,v in snapshot.items()): raise ValueError("dump checkpoint belongs to a different file snapshot")
+        job_id=resume_job_id
+        with store.db: store.db.execute("UPDATE discovery_jobs SET status='running',finished_at=NULL,error=NULL WHERE job_id=?",(job_id,))
+    else:
+        query={**snapshot,"batch_size":batch_size}
+        job_id=store.start_job(source_id,query)
+        checkpoint={}
+    offset=int(checkpoint.get("offset",0)); batch=[]; seen=0; last_offset=offset; last_line=0
+    try:
+        for next_offset,line_number,entity in iter_wikidata_dump(target,offset=offset):
+            record=normalize_dump_entity(entity)
+            record["source_repository"]=source_id
+            record["provenance"].update({"dump_file":target.name,"dump_line":line_number,
+                                         "dump_snapshot_size":stat.st_size,"dump_mtime_ns":stat.st_mtime_ns})
+            batch.append(record); seen+=1; last_offset=next_offset; last_line=line_number
+            if len(batch)>=batch_size:
+                store.persist_page(job_id,source_id,batch,{**snapshot,"offset":last_offset,"line_number":last_line})
+                batch=[]
+            if seen>=limit: break
+        if batch:
+            store.persist_page(job_id,source_id,batch,{**snapshot,"offset":last_offset,"line_number":last_line})
+        status="bounded" if seen>=limit else "completed"
+        store.finish_job(job_id,status)
+        return {"job_id":job_id,"source_id":source_id,"status":status,"records_seen":seen,
+                "checkpoint":store.checkpoint(source_id)}
+    except Exception as exc:
+        store.finish_job(job_id,"failed",str(exc)); raise
+
 def global_search(db, query="", *, source_id=None, rights_status=None, resource_format=None,
                   date_from=None, date_to=None, limit=50):
     if not 1 <= limit <= 10000: raise ValueError("limit must be 1..10000")
