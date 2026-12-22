@@ -236,6 +236,7 @@ class WikidataAdapter(SourceAdapter):
         return {"id":qid, "url":row.get("concepturi") or f"https://www.wikidata.org/entity/{qid}",
                 "title":row.get("label"), "description":row.get("description"),
                 "platform":"wikidata", "rights_status":"metadata_only",
+                "modified_at":(row.get("entity_data") or {}).get("modified"),
                 "extra":{"qid":qid,"aliases":row.get("aliases",[]),"match":row.get("match"),
                          "language":row.get("repository","wikidata"),"entity_data":row.get("entity_data",{})},
                 "provenance":{"source_url":"https://www.wikidata.org/w/api.php",
