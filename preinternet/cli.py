@@ -61,7 +61,7 @@ def parser()->argparse.ArgumentParser:
     imp.add_argument("file",type=Path); imp.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     search=sub.add_parser("search",help="Search catalog metadata")
     search.add_argument("query",nargs="?",default=""); search.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
-    search.add_argument("--source"); search.add_argument("--rights"); search.add_argument("--platform"); search.add_argument("--limit",type=int,default=50)
+    search.add_argument("--source"); search.add_argument("--rights"); search.add_argument("--platform"); search.add_argument("--format"); search.add_argument("--date-from"); search.add_argument("--date-to"); search.add_argument("--limit",type=int,default=50)
     migrate=sub.add_parser("migrate",help="Apply additive catalog schema migrations")
     migrate.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     validate=sub.add_parser("validate",help="Check catalog integrity and rights vocabulary")
@@ -101,6 +101,8 @@ def parser()->argparse.ArgumentParser:
     reports_sub.add_parser("sources")
     report_discovery=reports_sub.add_parser("discovery"); report_discovery.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     report_manifest=reports_sub.add_parser("manifest"); report_manifest.add_argument("manifest",type=Path)
+    for report_name in ("resources","coverage","ingestion"):
+        item=reports_sub.add_parser(report_name); item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
 
 
     imports=commands.add_parser("import",help="Stream external metadata into the catalog")
@@ -120,6 +122,7 @@ def parser()->argparse.ArgumentParser:
         item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     resources=commands.add_parser("resources",help="Inspect the downloadable-resource metadata index")
     resource_sub=resources.add_subparsers(dest="resources_command",required=True)
+    rindex=resource_sub.add_parser("index"); rindex.add_argument("manifest",type=Path); rindex.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     rlist=resource_sub.add_parser("list"); rlist.add_argument("--format"); rlist.add_argument("--rights")
     rlist.add_argument("--limit",type=int,default=100); rlist.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     rinspect=resource_sub.add_parser("inspect"); rinspect.add_argument("resource_id")
