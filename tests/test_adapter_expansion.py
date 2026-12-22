@@ -20,7 +20,8 @@ class AdapterExpansionTests(unittest.TestCase):
             CommonCrawlAdapter().validate_configuration({"crawl_id":"not-a-crawl","url":"example.org/*"})
     def test_wikidata_continuation_and_normalization(self):
         payload={"search":[{"id":"Q42","label":"Douglas Adams","description":"English writer","concepturi":"http://www.wikidata.org/entity/Q42"}]}
-        with patch("preinternet.acquisition._safe_request",return_value=io.BytesIO(json.dumps(payload).encode())):
+        detail={"entities":{"Q42":{"id":"Q42","lastrevid":123,"modified":"2024-01-01T00:00:00Z","labels":{"en":{"value":"Douglas Adams"}},"aliases":{"en":[{"value":"Douglas Noel Adams"}]},"claims":{"P31":[]},"sitelinks":{"enwiki":{"title":"Douglas Adams"}}}}}
+        with patch("preinternet.acquisition._safe_request",side_effect=[io.BytesIO(json.dumps(payload).encode()),io.BytesIO(json.dumps(detail).encode())]):
             adapter=WikidataAdapter()
             page=adapter.discover({"search":"Douglas Adams","page_size":1},{"continue":10})
         self.assertEqual(page.checkpoint["continue"],11)
@@ -28,3 +29,4 @@ class AdapterExpansionTests(unittest.TestCase):
         row=adapter.normalize(payload["search"][0])
         self.assertEqual(row["id"],"Q42")
         self.assertEqual(row["rights_status"],"metadata_only")
+        self.assertEqual(row["extra"]["entity_data"]["lastrevid"],123)
