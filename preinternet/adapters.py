@@ -71,6 +71,21 @@ class CommonCrawlAdapter(SourceAdapter):
         return {"source_id": self.source_id, "name": "Common Crawl CDXJ Index",
                 "homepage": "https://commoncrawl.org/", "api": "https://index.commoncrawl.org/"}
 
+    def list_collections(self, timeout=20.0):
+        import json
+        from .acquisition import _safe_request
+        with _safe_request("https://index.commoncrawl.org/collinfo.json", {"index.commoncrawl.org"}, timeout) as response:
+            raw=response.read(4*1024*1024+1)
+        if len(raw)>4*1024*1024: raise ValueError("Common Crawl collection list exceeded 4 MiB")
+        value=json.loads(raw)
+        if not isinstance(value,list): raise ValueError("Common Crawl collection list must be an array")
+        collections=[]
+        for item in value:
+            if not isinstance(item,dict) or not isinstance(item.get("id"),str): continue
+            collections.append({"id":item["id"],"name":item.get("name"),"timegate":item.get("timegate"),
+                                "cdx_api":item.get("cdx-api"),"from":item.get("from"),"to":item.get("to")})
+        return collections
+
     def validate_configuration(self, config):
         import re
         crawl = config.get("crawl_id")
