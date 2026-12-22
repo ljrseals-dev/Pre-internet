@@ -94,6 +94,9 @@ def acquire_record(
         raise AcquisitionError("The legacy unknown-rights acquisition override is disabled")
     if rights not in ALLOWED_RIGHTS:
         raise AcquisitionError(f"Rights status {rights!r} is not approved for download")
+    decision = record.get("rights_decision")
+    if not isinstance(decision, dict) or decision.get("status") != rights or not decision.get("reviewer") or not decision.get("evidence"):
+        raise AcquisitionError("A matching, evidence-backed rights decision is required for acquisition")
     url = record.get("url", "")
     validate_url(url, allowed_hosts)
     started = utc_now()
