@@ -75,19 +75,16 @@ class CommonCrawlAdapter(SourceAdapter):
         import re
         crawl = config.get("crawl_id")
         pattern = config.get("url")
-        if not isinstance(crawl, str) or not re.fullmatch(r"CC-MAIN-\\d{4}-\\d{2}", crawl):
+        if not isinstance(crawl, str) or not re.fullmatch(r"CC-MAIN-\d{4}-\d{2}", crawl):
             raise ValueError("crawl_id must match CC-MAIN-YYYY-NN")
-        if not isinstance(pattern, str) or not pattern.strip() or len(pattern)>2048 or any(ch in pattern for ch in "\\r\\n"):
+        if not isinstance(pattern, str) or not pattern.strip() or len(pattern)>2048 or any(ch in pattern for ch in "\r\n"):
             raise ValueError("url must be a non-empty CDX URL pattern")
         page_size = config.get("page_size", 5)
         if not isinstance(page_size, int) or not 1 <= page_size <= 20:
             raise ValueError("page_size must be 1..20 CDX blocks")
-        page = int((config.get("_checkpoint") or {}).get("page", 0))
-        if page < 0: raise ValueError("page must be non-negative")
 
     def discover(self, query, checkpoint=None):
         import hashlib, json, urllib.parse
-        from urllib.error import HTTPError
         from .acquisition import AcquisitionError, _safe_request
         self.validate_configuration(query)
         page = int((checkpoint or {}).get("page", 0))
