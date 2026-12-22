@@ -232,14 +232,39 @@ def iter_csv(path: Path) -> Iterator[tuple[int,str,dict]]:
         if not reader.fieldnames: raise ValueError("CSV requires a header row")
         for number,row in enumerate(reader,2): yield number,json.dumps(row,ensure_ascii=False),dict(row)
 
-def streaming_import(catalog, path: Path|str, fmt: str, quarantine: bool=True) -> dict:
+def streaming_import(catalog, path: Path|str, fmt: str, quarantine: bool=True, batch_size: int=500) -> dict:
     path=Path(path); fmt=fmt.lower()
     if fmt not in {"jsonl","csv"}: raise ValueError("format must be jsonl or csv")
+    if not 1<=batch_size<=5000: raise ValueError("batch_size must be 1..5000")
     job=str(uuid.uuid4()); digest=file_sha256(path); now=utc_now()
     with catalog.db:
         catalog.db.execute("INSERT INTO ingestion_jobs(job_id,input_path,input_sha256,input_format,status,started_at) VALUES(?,?,?,?,?,?)",
                            (job,str(path),digest,fmt,"running",now))
     seen=imported=rejected=0
+    pending=[]; rejected_pending=[]
+    def flush():
+        nonlocal imported,rejected
+        if not pending and not rejected_pending: return
+        with catalog.db:
+            for row in pending:
+                src,rid=row["source_repository"],row["id"]
+                old=catalog.db.execute("SELECT first_seen_at FROM source_records WHERE source_id=? AND source_record_id=?",(src,rid)).fetchone()
+                first=old["first_seen_at"] if old else utc_now()
+                catalog.db.execute("""INSERT INTO source_records(source_id,source_record_id,title,description,platform,published_at,rights_status,download_status,ocr_status,payload_json,first_seen_at,last_seen_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id) DO UPDATE SET
+                title=excluded.title,description=excluded.description,platform=excluded.platform,published_at=excluded.published_at,
+                rights_status=excluded.rights_status,payload_json=excluded.payload_json,last_seen_at=excluded.last_seen_at""",
+                (src,rid,row.get("title"),row.get("description"),row.get("platform"),row.get("published_at"),row.get("rights_status","unknown"),
+                 row.get("download_status","pending"),row.get("ocr_status","not_processed"),
+                 json.dumps(row,ensure_ascii=False,sort_keys=True),first,utc_now()))
+            if quarantine:
+                for number,raw,error in rejected_pending:
+                    catalog.db.execute("INSERT INTO quarantined_records(job_id,record_number,raw_record,error,quarantined_at) VALUES(?,?,?,?,?)",
+                                       (job,number,raw,error,utc_now()))
+            imported+=len(pending); rejected+=len(rejected_pending)
+            catalog.db.execute("UPDATE ingestion_jobs SET records_seen=?,records_imported=?,records_rejected=? WHERE job_id=?",
+                               (seen,imported,rejected,job))
+        pending.clear(); rejected_pending.clear()
     iterator=iter_jsonl(path) if fmt=="jsonl" else iter_csv(path)
     try:
         for number,raw,row in iterator:
@@ -253,36 +278,31 @@ def streaming_import(catalog, path: Path|str, fmt: str, quarantine: bool=True) -
                     if isinstance(provenance,str): row["provenance"]=json.loads(provenance)
                 for key in ("id","source_repository","url"):
                     if not isinstance(row.get(key),str) or not row[key].strip(): raise ValueError(f"{key} must be non-empty")
-                if not isinstance(row.get("provenance"),dict) or not isinstance(row["provenance"].get("source_url"),str): raise ValueError("provenance.source_url required")
+                if not isinstance(row.get("provenance"),dict) or not isinstance(row["provenance"].get("source_url"),str):
+                    raise ValueError("provenance.source_url required")
                 rights=row.get("rights_status") or "unknown"
                 row["rights_status"]=rights
                 row["download_status"]=row.get("download_status") or "pending"
                 row["ocr_status"]=row.get("ocr_status") or "not_processed"
-                if rights not in {"unknown","metadata_only","review_required","approved","restricted","prohibited","public_domain_verified","license_verified"}: raise ValueError("invalid rights_status")
+                if rights not in {"unknown","metadata_only","review_required","approved","restricted","prohibited","public_domain_verified","license_verified"}:
+                    raise ValueError("invalid rights_status")
                 decision=row.get("rights_decision") or {}
                 if rights in {"approved","public_domain_verified","license_verified"} and (decision.get("status")!=rights or not decision.get("reviewer") or not decision.get("evidence")):
                     raise ValueError("approved or verified rights require a matching evidence-backed rights_decision")
-                with catalog.db:
-                    src,rid=row["source_repository"],row["id"]
-                    old=catalog.db.execute("SELECT first_seen_at FROM source_records WHERE source_id=? AND source_record_id=?",(src,rid)).fetchone()
-                    first=old["first_seen_at"] if old else utc_now()
-                    catalog.db.execute("""INSERT INTO source_records(source_id,source_record_id,title,description,platform,published_at,rights_status,download_status,ocr_status,payload_json,first_seen_at,last_seen_at)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id) DO UPDATE SET
-                    title=excluded.title,description=excluded.description,platform=excluded.platform,published_at=excluded.published_at,
-                    rights_status=excluded.rights_status,payload_json=excluded.payload_json,last_seen_at=excluded.last_seen_at""",
-                    (src,rid,row.get("title"),row.get("description"),row.get("platform"),row.get("published_at"),rights,
-                     row.get("download_status","pending"),row.get("ocr_status","not_processed"),
-                     json.dumps(row,ensure_ascii=False,sort_keys=True),first,utc_now()))
-                    catalog.db.execute("UPDATE ingestion_jobs SET records_seen=?,records_imported=? WHERE job_id=?",(seen,imported+1,job))
-                imported+=1
+                pending.append(row)
             except Exception as exc:
-                rejected+=1
-                if quarantine:
-                    with catalog.db: catalog.db.execute("INSERT INTO quarantined_records(job_id,record_number,raw_record,error,quarantined_at) VALUES(?,?,?,?,?)",(job,number,raw,str(exc),utc_now()))
+                if quarantine: rejected_pending.append((number,raw,str(exc)))
+                else: raise
+            if len(pending)+len(rejected_pending)>=batch_size: flush()
+        flush()
         with catalog.db:
             catalog.db.execute("UPDATE ingestion_jobs SET status=?,records_seen=?,records_imported=?,records_rejected=?,finished_at=? WHERE job_id=?",
                                ("completed" if rejected==0 else "completed_with_rejections",seen,imported,rejected,utc_now(),job))
     except Exception as exc:
-        with catalog.db: catalog.db.execute("UPDATE ingestion_jobs SET status='failed',records_seen=?,records_imported=?,records_rejected=?,finished_at=?,error=? WHERE job_id=?",(seen,imported,rejected,utc_now(),str(exc),job))
+        flush()
+        with catalog.db:
+            catalog.db.execute("UPDATE ingestion_jobs SET status='failed',records_seen=?,records_imported=?,records_rejected=?,finished_at=?,error=? WHERE job_id=?",
+                               (seen,imported,rejected,utc_now(),str(exc),job))
         raise
-    return {"job_id":job,"status":"completed" if rejected==0 else "completed_with_rejections","records_seen":seen,"records_imported":imported,"records_rejected":rejected,"sha256":digest}
+    return {"job_id":job,"status":"completed" if rejected==0 else "completed_with_rejections",
+            "records_seen":seen,"records_imported":imported,"records_rejected":rejected,"sha256":digest}
