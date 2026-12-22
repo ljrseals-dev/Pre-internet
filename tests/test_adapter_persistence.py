@@ -29,7 +29,7 @@ class AdapterPersistenceTests(unittest.TestCase):
             rows.append({"url":f"https://example.org/{n}","timestamp":f"2001020304050{n}",
                 "mime":"text/html","status":"200","digest":f"D{n}","filename":"x.warc.gz",
                 "offset":str(100+n),"length":"99"})
-        body="".join(json.dumps(row)+"\\n" for row in rows).encode()
+        body="".join(json.dumps(row)+"\n" for row in rows).encode()
         query={"crawl_id":"CC-MAIN-2025-43","url":"example.org/*","page_size":5,"record_batch_size":2}
         adapter=CommonCrawlAdapter()
         runner=DiscoveryRunner(self.store,{"common-crawl":adapter})
