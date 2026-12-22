@@ -36,25 +36,19 @@ A source appearing in this inventory does not prove API access, completeness, or
 
 Install locally with Python 3.10+:
 
-\`\`\`sh
-python -m pip install -e .
-python -m preinternet.cli --help
-\`\`\`
+    python -m pip install -e .
+    python -m preinternet.cli --help
 
 Discover RFC metadata and Internet Archive records:
 
-\`\`\`sh
-python -m preinternet.cli discover-rfcs --cutoff-year 1996 --output data/manifests/rfcs.jsonl
-python -m preinternet.cli discover-ia --query 'identifier:utzoo*' --rows 100
-\`\`\`
+    python -m preinternet.cli discover-rfcs --cutoff-year 1996 --output data/manifests/rfcs.jsonl
+    python -m preinternet.cli discover-ia --query 'identifier:utzoo*' --rows 100
 
 Import and search metadata locally:
 
-\`\`\`sh
-python -m preinternet.cli catalog import data/manifests/rfcs.jsonl
-python -m preinternet.cli catalog search 'Host Software' --source rfc-editor
-python -m preinternet.cli catalog export data/manifests/catalog-export.jsonl
-\`\`\`
+    python -m preinternet.cli catalog import data/manifests/rfcs.jsonl
+    python -m preinternet.cli catalog search 'Host Software' --source rfc-editor
+    python -m preinternet.cli catalog export data/manifests/catalog-export.jsonl
 
 Acquisition remains a separate, explicitly confirmed operation. Unknown rights are not automatically approved; review the acquisition documentation and source terms before any download.
 
