@@ -39,6 +39,16 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(second["status"],"completed")
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM source_records WHERE source_id='fake'").fetchone()[0],5)
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM checkpoint_history").fetchone()[0],3)
+    def test_rights_history_is_evidence_backed_and_immutable_for_prohibited(self):
+        job=self.store.start_job("fake",{})
+        record={"id":"rights-1","source_repository":"fake","url":"https://example.org/rights-1","rights_status":"unknown","provenance":{"source_url":"https://example.org/api"}}
+        self.store.persist_page(job,"fake",[record],{"offset":1})
+        decision=self.store.record_rights_decision("fake","rights-1","prohibited",{"source":"collection terms URL"},"reviewer@example.org")
+        saved=self.store.db.execute("SELECT rights_status,payload_json FROM source_records WHERE source_id=? AND source_record_id=?",("fake","rights-1")).fetchone()
+        self.assertEqual(saved["rights_status"],"prohibited")
+        self.assertIn(decision,saved["payload_json"])
+        with self.assertRaises(ValueError): self.store.record_rights_decision("fake","rights-1","approved",{"evidence":"override"},"reviewer@example.org",decision)
+
     def test_failed_persistence_does_not_advance_checkpoint(self):
         job=self.store.start_job("fake",{})
         with self.assertRaises(ValueError): self.store.persist_page(job,"fake",[{"id":"bad","source_repository":"wrong"}],{"offset":99})
