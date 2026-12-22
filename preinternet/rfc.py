@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Any
 
-from .acquisition import AcquisitionError, USER_AGENT, utc_now
+from .acquisition import AcquisitionError, USER_AGENT, utc_now, _safe_request
 
 INDEX_URL = "https://www.rfc-editor.org/rfc-index.xml"
 
@@ -26,9 +26,8 @@ def discover_rfcs(*, cutoff_year: int = 1996, limit: int | None = None, timeout:
         raise ValueError("cutoff-year must be between 1969 and the near future")
     if limit is not None and limit <= 0:
         raise ValueError("limit must be positive")
-    request = urllib.request.Request(INDEX_URL, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _safe_request(INDEX_URL, {"www.rfc-editor.org"}, timeout) as response:
             payload = response.read(50 * 1024 * 1024 + 1)
     except Exception as exc:
         raise AcquisitionError(f"Could not retrieve RFC index: {exc}") from exc
