@@ -82,6 +82,9 @@ class DiscoveryStore:
                 if not isinstance(provenance,dict) or not provenance.get("source_url"): raise ValueError("provenance.source_url required")
                 rights=record.get("rights_status","unknown")
                 if rights not in RIGHTS_STATES: raise ValueError("invalid rights status")
+                decision=record.get("rights_decision") or {}
+                if rights in {"approved","public_domain_verified","license_verified"} and (decision.get("status")!=rights or not decision.get("reviewer") or not decision.get("evidence")):
+                    raise ValueError("approved or verified rights require a matching evidence-backed rights_decision")
                 old=self.db.execute("SELECT first_seen_at FROM source_records WHERE source_id=? AND source_record_id=?",(source_id,rid)).fetchone()
                 first=old["first_seen_at"] if old else now
                 self.db.execute("""INSERT INTO source_records(source_id,source_record_id,title,description,platform,published_at,rights_status,download_status,ocr_status,payload_json,first_seen_at,last_seen_at)
