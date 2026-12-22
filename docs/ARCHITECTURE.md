@@ -55,3 +55,12 @@ states and require migration to verified rights states before broad acquisition.
   orchestration, rights evidence ledger, WARC, entity resolution, OCR jobs.
 - Not tested: billion-record scale, concurrent multi-writer ingestion, distributed
   database behavior.
+
+
+## PRE-INTERNET-REBUILD-02: shared discovery layer
+
+The adapter contract is implemented in `preinternet/adapters.py`; the bounded runner and additive SQLite migration are in `preinternet/discovery.py`. RFC Editor and Internet Archive use the shared contract. Their source records remain distinct. A page's rows, active checkpoint and checkpoint-history event commit atomically. A failed page cannot advance the checkpoint.
+
+The registry is machine-readable. RFC Editor and Internet Archive are partial; Common Crawl and Wikidata remain planned. The RFC adapter currently refetches the full XML index before slicing offset pages. Internet Archive pagination uses page numbers and short-page termination; exact total-count/snapshot consistency is not yet tracked.
+
+The rights decision ledger is append-only and evidence-backed. Unknown rights acquisition bypasses are disabled. The downloader requires a matching decision object with reviewer and evidence; restricted/prohibited decisions cannot be superseded by an approval. The new migration is additive; legacy source records and their original payloads are retained.
