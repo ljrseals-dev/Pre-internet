@@ -52,6 +52,15 @@ class DiscoveryStore:
         with self.db:
             self.db.executescript(MIGRATION_2)
             self.db.execute("INSERT OR IGNORE INTO schema_migrations VALUES (?,?)",(2,utc_now()))
+            valid=tuple(sorted(RIGHTS_STATES))
+            placeholders=",".join("?" for _ in valid)
+            legacy=self.db.execute(f"SELECT source_id,source_record_id,rights_status,payload_json FROM source_records WHERE rights_status NOT IN ({placeholders})",valid).fetchall()
+            for row in legacy:
+                payload=json.loads(row["payload_json"])
+                payload.setdefault("legacy_rights_status",row["rights_status"])
+                payload["rights_status"]="review_required"
+                self.db.execute("UPDATE source_records SET rights_status=?,payload_json=? WHERE source_id=? AND source_record_id=?",
+                                ("review_required",json.dumps(payload,ensure_ascii=False,sort_keys=True),row["source_id"],row["source_record_id"]))
     def checkpoint(self,source_id):
         row=self.db.execute("SELECT checkpoint_json FROM discovery_checkpoints WHERE source_id=?",(source_id,)).fetchone()
         return json.loads(row["checkpoint_json"]) if row else None
