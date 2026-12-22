@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Any
 
-from .acquisition import AcquisitionError, USER_AGENT
+from .acquisition import AcquisitionError, USER_AGENT, utc_now
 
 INDEX_URL = "https://www.rfc-editor.org/rfc-index.xml"
 
@@ -62,6 +62,7 @@ def discover_rfcs(*, cutoff_year: int = 1996, limit: int | None = None, timeout:
             if month:
                 published = f"{int(year_text):04d}-{month:02d}-01T00:00:00+00:00"
         url = f"https://www.rfc-editor.org/rfc/rfc{number}.txt"
+        observed_at = utc_now()
         records.append({
             "id": f"rfc-{number:04d}", "domain": "www.rfc-editor.org",
             "url": url, "canonical_url": url, "source_repository": "rfc-editor",
@@ -69,7 +70,7 @@ def discover_rfcs(*, cutoff_year: int = 1996, limit: int | None = None, timeout:
             "language": "en", "title": title, "description": f"RFC {number}",
             "file_size_bytes": None, "content_hash": None, "hash_algorithm": "sha256",
             "artifact_path": None, "acquired_at": None,
-            "first_seen": published, "last_seen": published, "published_at": published,
+            "first_seen": observed_at, "last_seen": observed_at, "published_at": published,
             "crawl_date": None, "download_status": "pending", "ocr_status": "not_applicable",
             "rights_status": "unknown", "is_duplicate": False, "duplicate_of": None,
             "social_metadata": None,
