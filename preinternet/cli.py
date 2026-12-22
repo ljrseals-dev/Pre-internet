@@ -50,7 +50,6 @@ def parser()->argparse.ArgumentParser:
     acquire.add_argument("--output",type=Path,default=Path("data/manifests/acquired.jsonl"))
     acquire.add_argument("--objects",type=Path,default=Path("data/objects/sha256")); acquire.add_argument("--max-bytes",type=int,default=20*1024*1024)
     acquire.add_argument("--timeout",type=float,default=30.0); acquire.add_argument("--delay",type=float,default=1.0)
-    acquire.add_argument("--allow-unknown-rights",action="store_true",help="Legacy escape hatch; do not use for unattended jobs")
     acquire.add_argument("--yes",action="store_true",help="Confirm network acquisition")
     verify=commands.add_parser("verify",help="Verify downloaded artifacts against SHA-256 manifest entries")
     verify.add_argument("manifest",type=Path); verify.add_argument("--root",type=Path,default=Path("."))
@@ -178,7 +177,7 @@ def main(argv:list[str]|None=None)->int:
             if args.max_bytes<=0 or args.timeout<=0 or args.delay<0: raise ValueError("max-bytes and timeout must be positive; delay cannot be negative")
             records=load_jsonl(args.manifest); completed=[]; failures=[]; hosts={h.lower().strip() for h in args.hosts}
             for record in records:
-                try: completed.append(acquire_record(record,args.objects,hosts,max_bytes=args.max_bytes,timeout=args.timeout,delay=args.delay,allow_unknown_rights=args.allow_unknown_rights))
+                try: completed.append(acquire_record(record,args.objects,hosts,max_bytes=args.max_bytes,timeout=args.timeout,delay=args.delay))
                 except AcquisitionError as exc:
                     failed=dict(record); failed["download_status"]="blocked" if "Rights status" in str(exc) else "unavailable"
                     failed["provenance"]=dict(failed.get("provenance") or {}); failed["provenance"]["acquisition_error"]=str(exc)
