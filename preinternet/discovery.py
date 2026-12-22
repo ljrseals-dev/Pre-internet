@@ -44,6 +44,8 @@ class DiscoveryStore:
         self.db.execute("PRAGMA foreign_keys=ON"); self.db.execute("PRAGMA busy_timeout=30000"); self.db.execute("PRAGMA journal_mode=WAL")
         self.migrate()
     def close(self): self.db.close()
+    def __enter__(self): return self
+    def __exit__(self,*args): self.close()
     def migrate(self):
         with self.db:
             self.db.executescript(MIGRATION_2)
@@ -71,6 +73,9 @@ class DiscoveryStore:
                 self.db.execute("""INSERT INTO source_records(source_id,source_record_id,title,description,platform,published_at,rights_status,download_status,ocr_status,payload_json,first_seen_at,last_seen_at)
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id) DO UPDATE SET title=excluded.title,description=excluded.description,platform=excluded.platform,published_at=excluded.published_at,rights_status=excluded.rights_status,payload_json=excluded.payload_json,last_seen_at=excluded.last_seen_at""",
                 (source_id,rid,record.get("title"),record.get("description"),record.get("platform"),record.get("published_at"),rights,"pending",record.get("ocr_status","not_processed"),json.dumps(record,ensure_ascii=False,sort_keys=True),first,now))
+                if self.db.execute("SELECT 1 FROM sqlite_master WHERE type=? AND name=?",( "table", "source_records_fts")).fetchone():
+                    self.db.execute("DELETE FROM source_records_fts WHERE source_id=? AND source_record_id=?",(source_id,rid))
+                    self.db.execute("INSERT INTO source_records_fts VALUES(?,?,?,?)",(source_id,rid,record.get("title") or "",record.get("description") or ""))
                 if "published_at" in record:
                     date=parse_date_precision((record.get("extra") or {}).get("published_date_original") or record.get("published_at"))
                     self.db.execute("""INSERT INTO normalized_dates VALUES(?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id,date_kind) DO UPDATE SET original_value=excluded.original_value,precision=excluded.precision,start_value=excluded.start_value,end_value=excluded.end_value""",
