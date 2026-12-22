@@ -14,7 +14,17 @@
       "pagination": "local_offset_over_index_snapshot",
       "status": "partial",
       "terms_url": "https://www.rfc-editor.org/copyright.html",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "RFC Editor historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "internet-archive",
@@ -29,7 +39,17 @@
       "pagination": "page",
       "status": "partial",
       "terms_url": "https://www.archive.org/about/terms.php",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Internet Archive historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "common-crawl",
@@ -40,7 +60,19 @@
       "api_documentation": "https://index.commoncrawl.org/",
       "status": "planned",
       "terms_url": "https://commoncrawl.org/terms-of-use",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Common Crawl historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "wikidata",
@@ -51,7 +83,19 @@
       "api_documentation": "https://www.mediawiki.org/wiki/API:Main_page",
       "status": "planned",
       "terms_url": "https://www.wikidata.org/wiki/Wikidata:Copyright",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Wikidata historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "loc",
@@ -61,7 +105,19 @@
       "homepage": "https://www.loc.gov/",
       "api_documentation": "https://www.loc.gov/apis/",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Library of Congress historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "europeana",
@@ -71,7 +127,19 @@
       "homepage": "https://www.europeana.eu/",
       "api_documentation": "https://pro.europeana.eu/page/search",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Europeana historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "hathitrust",
@@ -80,7 +148,19 @@
       "priority": "high",
       "homepage": "https://www.hathitrust.org/",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "HathiTrust historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "cern",
@@ -89,7 +169,19 @@
       "priority": "high",
       "homepage": "https://home.cern/",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "CERN historical materials historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "slac",
@@ -98,7 +190,19 @@
       "priority": "high",
       "homepage": "https://www.slac.stanford.edu/",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "SLAC historical materials historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "huggingface-datasets",
@@ -108,7 +212,19 @@
       "homepage": "https://huggingface.co/datasets",
       "api_documentation": "https://huggingface.co/docs/hub/api",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Hugging Face datasets historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "gdelt",
@@ -117,7 +233,19 @@
       "priority": "medium",
       "homepage": "https://www.gdeltproject.org/",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "GDELT historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "http-archive",
@@ -126,7 +254,19 @@
       "priority": "medium",
       "homepage": "https://httparchive.org/",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "HTTP Archive historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "usenet-archives",
@@ -135,7 +275,18 @@
       "priority": "medium",
       "access_method": "operator_supplied_local_files",
       "status": "partial",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Usenet archives historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "gopher-archives",
@@ -144,7 +295,18 @@
       "priority": "medium",
       "access_method": "operator_supplied_local_files",
       "status": "partial",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Gopher archives historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "ftp-indexes",
@@ -152,7 +314,19 @@
       "family": "legacy_protocol",
       "priority": "medium",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "FTP historical indexes historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "reddit-public",
@@ -162,7 +336,19 @@
       "api_documentation": "https://www.reddit.com/dev/api/",
       "status": "blocked",
       "terms_url": "https://www.redditinc.com/policies/data-api-terms",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Reddit public records historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "bluesky-public",
@@ -171,7 +357,19 @@
       "priority": "conditional",
       "api_documentation": "https://docs.bsky.app/",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Bluesky public records historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     },
     {
       "source_id": "mastodon-public",
@@ -180,7 +378,19 @@
       "priority": "conditional",
       "api_documentation": "https://docs.joinmastodon.org/",
       "status": "planned",
-      "rights_review_required": true
+      "rights_review_required": true,
+      "description": "Mastodon public records historical metadata discovery source.",
+      "historical_relevance": "Historical internet, research, cultural heritage or public-record metadata; scope varies by collection.",
+      "api_version": null,
+      "access_method": "inventory_only",
+      "authentication_requirement": "not_verified",
+      "pagination_strategy": "not_verified",
+      "rate_limit_info": "Not verified; obey published source limits and conservative request pacing.",
+      "last_successful_sync": null,
+      "known_restrictions": [
+        "Metadata discovery does not grant content acquisition rights.",
+        "Verify current official terms and access conditions before integration."
+      ]
     }
   ]
 }
