@@ -117,10 +117,11 @@ class DiscoveryStore:
 
 class DiscoveryRunner:
     def __init__(self,store,adapters=None): self.store=store; self.adapters=dict(adapters or {k:v() for k,v in ADAPTERS.items()})
-    def run(self,source_id,query,*,limit=500,max_runtime=60.0,dry_run=True,network_authorized=False,retry_limit=3,request_delay=0.0,resume_job_id=None):
+    def run(self,source_id,query,*,limit=500,max_runtime=60.0,dry_run=True,network_authorized=False,retry_limit=3,request_delay=None,resume_job_id=None):
         if source_id not in self.adapters: raise KeyError(f"unknown or unimplemented source: {source_id}")
-        if limit<1 or max_runtime<=0 or retry_limit<0 or request_delay<0: raise ValueError("invalid execution bounds")
+        if limit<1 or max_runtime<=0 or retry_limit<0 or (request_delay is not None and request_delay<0): raise ValueError("invalid execution bounds")
         adapter=self.adapters[source_id]; adapter.validate_configuration(query)
+        if request_delay is None: request_delay=float(getattr(adapter,"request_delay_seconds",1.0))
         if dry_run: return {"status":"dry_run","source_id":source_id,"limit":limit,"network_requested":False}
         if not network_authorized: raise PermissionError("network discovery requires explicit authorization")
         if resume_job_id:
