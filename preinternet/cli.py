@@ -161,6 +161,7 @@ def main(argv:list[str]|None=None)->int:
                         add_downloadable_resource(store.db,resource); count+=1
                     result={"indexed":count}
                 elif args.resources_command=="list":
+                    if not 1<=args.limit<=10000: raise ValueError("resource list limit must be 1..10000")
                     clauses=[]; params=[]
                     if args.format: clauses.append("LOWER(format)=LOWER(?)"); params.append(args.format.lstrip("."))
                     if args.rights: clauses.append("rights_status=?"); params.append(args.rights)
