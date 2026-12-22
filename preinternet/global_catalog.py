@@ -254,7 +254,10 @@ def streaming_import(catalog, path: Path|str, fmt: str, quarantine: bool=True) -
                 for key in ("id","source_repository","url"):
                     if not isinstance(row.get(key),str) or not row[key].strip(): raise ValueError(f"{key} must be non-empty")
                 if not isinstance(row.get("provenance"),dict) or not isinstance(row["provenance"].get("source_url"),str): raise ValueError("provenance.source_url required")
-                rights=row.get("rights_status","unknown")
+                rights=row.get("rights_status") or "unknown"
+                row["rights_status"]=rights
+                row["download_status"]=row.get("download_status") or "pending"
+                row["ocr_status"]=row.get("ocr_status") or "not_processed"
                 if rights not in {"unknown","metadata_only","review_required","approved","restricted","prohibited","public_domain_verified","license_verified"}: raise ValueError("invalid rights_status")
                 decision=row.get("rights_decision") or {}
                 if rights in {"approved","public_domain_verified","license_verified"} and (decision.get("status")!=rights or not decision.get("reviewer") or not decision.get("evidence")):
