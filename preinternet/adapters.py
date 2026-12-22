@@ -172,7 +172,7 @@ class WikidataAdapter(SourceAdapter):
     """Bounded wbsearchentities metadata adapter; bulk dumps use the dump reader."""
     source_id = "wikidata"
     api_version = "wikibase-wbsearchentities"
-    request_delay_seconds = 1.0
+    request_delay_seconds = 2.0
 
     def describe(self):
         return {"source_id": self.source_id, "name": "Wikidata",
@@ -210,6 +210,19 @@ class WikidataAdapter(SourceAdapter):
         for row in rows:
             if not isinstance(row,dict) or not isinstance(row.get("id"),str): continue
             records.append(row)
+        if records:
+            detail_params={"action":"wbgetentities","ids":"|".join(row["id"] for row in records),
+                           "props":"info|labels|descriptions|aliases|claims|sitelinks",
+                           "languages":query.get("language","en"),"format":"json"}
+            detail_url="https://www.wikidata.org/w/api.php?"+urllib.parse.urlencode(detail_params)
+            with _safe_request(detail_url,{"www.wikidata.org"},float(query.get("timeout",30))) as detail_response:
+                detail_raw=detail_response.read(8*1024*1024+1)
+            if len(detail_raw)>8*1024*1024: raise ValueError("Wikidata entity detail response exceeded 8 MiB")
+            detail_payload=json.loads(detail_raw)
+            entities=detail_payload.get("entities",{}) if isinstance(detail_payload,dict) else {}
+            for row in records:
+                entity=entities.get(row["id"],{})
+                row["entity_data"]=entity if isinstance(entity,dict) else {}
         next_offset=offset+len(rows)
         prior=checkpoint or {}
         if prior and (prior.get("search") not in (None,query["search"]) or prior.get("language") not in (None,query.get("language","en"))):
@@ -224,7 +237,7 @@ class WikidataAdapter(SourceAdapter):
                 "title":row.get("label"), "description":row.get("description"),
                 "platform":"wikidata", "rights_status":"metadata_only",
                 "extra":{"qid":qid,"aliases":row.get("aliases",[]),"match":row.get("match"),
-                         "language":row.get("repository","wikidata")},
+                         "language":row.get("repository","wikidata"),"entity_data":row.get("entity_data",{})},
                 "provenance":{"source_url":"https://www.wikidata.org/w/api.php",
                               "source_record_url":row.get("concepturi")}}
 
