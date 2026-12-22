@@ -39,6 +39,8 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(second["status"],"completed")
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM source_records WHERE source_id='fake'").fetchone()[0],5)
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM checkpoint_history").fetchone()[0],3)
+        date_row=self.store.db.execute("SELECT original_value,precision FROM normalized_dates WHERE source_id=? AND source_record_id=? AND date_kind=?",( "fake","r0","published_at")).fetchone()
+        self.assertEqual((date_row["original_value"],date_row["precision"]),("1969","year"))
     def test_rights_history_is_evidence_backed_and_immutable_for_prohibited(self):
         job=self.store.start_job("fake",{})
         record={"id":"rights-1","source_repository":"fake","url":"https://example.org/rights-1","rights_status":"unknown","provenance":{"source_url":"https://example.org/api"}}
