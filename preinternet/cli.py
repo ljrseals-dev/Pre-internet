@@ -64,6 +64,8 @@ def parser()->argparse.ArgumentParser:
     search.add_argument("--source"); search.add_argument("--rights"); search.add_argument("--platform"); search.add_argument("--limit",type=int,default=50)
     migrate=sub.add_parser("migrate",help="Apply additive catalog schema migrations")
     migrate.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
+    validate=sub.add_parser("validate",help="Check catalog integrity and rights vocabulary")
+    validate.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     export=sub.add_parser("export",help="Export source records as JSONL")
     export.add_argument("output",type=Path); export.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
 
