@@ -1,3 +1,5 @@
 # Global metadata search
 
-The CLI catalog search now supports source, rights, platform, resource format and publication date bounds. Search uses bounded SQL predicates over the existing source-record table and resource index. Text matching uses LIKE fallback semantics in this increment; FTS5 integration remains in the legacy catalog and a unified ranked FTS query is future work. Search backend abstraction and distributed search engines are not implemented.
+The CLI catalog search supports source, rights, platform, resource format and publication-date bounds. It uses SQLite FTS5 when the virtual table is available, with parameterized LIKE fallback for unavailable or unsupported FTS queries. Exact identifiers remain searchable through source-record IDs. Search is paginated and bounded to 10,000 results per request.
+
+A unified ranked cross-entity search, external search backend and distributed indexing are not implemented.
