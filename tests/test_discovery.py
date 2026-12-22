@@ -69,7 +69,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(result["records_seen"],2)
         import hashlib
         fingerprint=hashlib.sha256(json.dumps({},sort_keys=True,separators=(",",":")).encode()).hexdigest()
-        self.assertEqual(self.store.checkpoint("fake",f"fake:{fingerprint}"),{"offset":2,"cutoff_year":1996})
+        self.assertEqual(self.store.checkpoint("fake",f"fake:{fingerprint}"),{"offset":2})
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM source_records WHERE source_id='fake'").fetchone()[0],2)
 
     def test_failed_persistence_does_not_advance_checkpoint(self):
