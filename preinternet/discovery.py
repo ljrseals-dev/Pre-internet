@@ -93,7 +93,16 @@ class DiscoveryStore:
         with self.db:
             if supersedes and not self.db.execute("SELECT 1 FROM rights_decisions WHERE decision_id=? AND source_id=? AND source_record_id=?",(supersedes,source_id,record_id)).fetchone():
                 raise ValueError("superseded decision does not belong to this record")
+            prior=self.db.execute("SELECT rights_status FROM rights_decisions WHERE source_id=? AND source_record_id=? ORDER BY decided_at DESC LIMIT 1",(source_id,record_id)).fetchone()
+            if prior and prior["rights_status"] in {"restricted","prohibited"} and status != prior["rights_status"]:
+                raise ValueError("restricted/prohibited rights decisions cannot be overridden")
             self.db.execute("INSERT INTO rights_decisions VALUES(?,?,?,?,?,?,?,?)",(decision,source_id,record_id,status,json.dumps(evidence,sort_keys=True),reviewer,now,supersedes))
+            row=self.db.execute("SELECT payload_json FROM source_records WHERE source_id=? AND source_record_id=?",(source_id,record_id)).fetchone()
+            if row:
+                payload=json.loads(row["payload_json"])
+                payload["rights_status"]=status
+                payload["rights_decision"]={"status":status,"evidence":evidence,"reviewer":reviewer,"decided_at":now,"decision_id":decision}
+                self.db.execute("UPDATE source_records SET rights_status=?,payload_json=?,last_seen_at=? WHERE source_id=? AND source_record_id=?",(status,json.dumps(payload,ensure_ascii=False,sort_keys=True),now,source_id,record_id))
         return decision
     def job(self,job_id):
         row=self.db.execute("SELECT * FROM discovery_jobs WHERE job_id=?",(job_id,)).fetchone()
