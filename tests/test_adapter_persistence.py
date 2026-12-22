@@ -45,7 +45,8 @@ class AdapterPersistenceTests(unittest.TestCase):
     def test_wikidata_runner_creates_qid_entity(self):
         row={"id":"Q42","label":"Douglas Adams","description":"English writer",
              "concepturi":"https://www.wikidata.org/entity/Q42"}
-        responses=[io.BytesIO(json.dumps({"search":[row]}).encode()),io.BytesIO(json.dumps({"search":[]}).encode())]
+        detail={"entities":{"Q42":{"id":"Q42","lastrevid":123,"modified":"2024-01-01T00:00:00Z","labels":{"en":{"value":"Douglas Adams"}},"aliases":{},"claims":{},"sitelinks":{}}}}
+        responses=[io.BytesIO(json.dumps({"search":[row]}).encode()),io.BytesIO(json.dumps(detail).encode()),io.BytesIO(json.dumps({"search":[]}).encode())]
         with patch("preinternet.acquisition._safe_request",side_effect=responses):
             result=DiscoveryRunner(self.store,{"wikidata":WikidataAdapter()}).run(
                 "wikidata",{"search":"Douglas Adams","page_size":1},limit=10,
