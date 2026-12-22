@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applie
 CREATE TABLE IF NOT EXISTS canonical_entities(entity_id TEXT PRIMARY KEY, entity_type TEXT NOT NULL, canonical_json TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS source_record_entities(source_id TEXT NOT NULL, source_record_id TEXT NOT NULL, entity_id TEXT NOT NULL REFERENCES canonical_entities(entity_id), relation TEXT NOT NULL DEFAULT 'candidate', PRIMARY KEY(source_id,source_record_id,entity_id));
 CREATE TABLE IF NOT EXISTS normalized_dates(source_id TEXT NOT NULL, source_record_id TEXT NOT NULL, date_kind TEXT NOT NULL, original_value TEXT, precision TEXT NOT NULL, start_value TEXT, end_value TEXT, PRIMARY KEY(source_id,source_record_id,date_kind));
+CREATE INDEX IF NOT EXISTS idx_normalized_dates_start ON normalized_dates(date_kind,start_value);
+CREATE INDEX IF NOT EXISTS idx_normalized_dates_precision ON normalized_dates(precision,date_kind);
 CREATE TABLE IF NOT EXISTS rights_decisions(decision_id TEXT PRIMARY KEY, source_id TEXT NOT NULL, source_record_id TEXT NOT NULL, rights_status TEXT NOT NULL, evidence_json TEXT NOT NULL, reviewer TEXT NOT NULL, decided_at TEXT NOT NULL, supersedes_decision_id TEXT);
 CREATE INDEX IF NOT EXISTS idx_rights_record ON rights_decisions(source_id,source_record_id,decided_at);
 CREATE TABLE IF NOT EXISTS discovery_jobs(job_id TEXT PRIMARY KEY, source_id TEXT NOT NULL, status TEXT NOT NULL, query_json TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, records_seen INTEGER NOT NULL DEFAULT 0, pages_committed INTEGER NOT NULL DEFAULT 0, error TEXT);
@@ -61,6 +63,7 @@ class DiscoveryStore:
         now=utc_now()
         with self.db:
             for record in records:
+                record.setdefault("ingested_at",now)
                 rid=record.get("id")
                 if not isinstance(rid,str) or not rid: raise ValueError("normalized record requires id")
                 if record.get("source_repository") != source_id: raise ValueError("source identity mismatch")
@@ -76,10 +79,12 @@ class DiscoveryStore:
                 if self.db.execute("SELECT 1 FROM sqlite_master WHERE type=? AND name=?",( "table", "source_records_fts")).fetchone():
                     self.db.execute("DELETE FROM source_records_fts WHERE source_id=? AND source_record_id=?",(source_id,rid))
                     self.db.execute("INSERT INTO source_records_fts VALUES(?,?,?,?)",(source_id,rid,record.get("title") or "",record.get("description") or ""))
-                if "published_at" in record:
-                    date=parse_date_precision((record.get("extra") or {}).get("published_date_original") or record.get("published_at"))
+                extra=record.get("extra") or {}
+                for date_kind in ("created_at","published_at","captured_at","digitized_at","ingested_at"):
+                    if date_kind not in record and f"{date_kind}_original" not in extra: continue
+                    date=parse_date_precision(extra.get(f"{date_kind}_original") or record.get(date_kind))
                     self.db.execute("""INSERT INTO normalized_dates VALUES(?,?,?,?,?,?,?) ON CONFLICT(source_id,source_record_id,date_kind) DO UPDATE SET original_value=excluded.original_value,precision=excluded.precision,start_value=excluded.start_value,end_value=excluded.end_value""",
-                    (source_id,rid,"published_at",date["original"],date["precision"],date["start"],date["end"]))
+                    (source_id,rid,date_kind,date["original"],date["precision"],date["start"],date["end"]))
             if checkpoint is not None:
                 encoded=json.dumps(checkpoint,sort_keys=True)
                 self.db.execute("INSERT INTO discovery_checkpoints VALUES(?,?,?) ON CONFLICT(source_id) DO UPDATE SET checkpoint_json=excluded.checkpoint_json,updated_at=excluded.updated_at",(source_id,encoded,now))
