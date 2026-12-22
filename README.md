@@ -10,65 +10,70 @@ This package documents the sources, metadata, and archive links for material tha
 
 | Era | Approximate years | Coverage |
 |-----|-------------------|----------|
-| ARPANET / early packet networking | 1969 – early 1980s | RFCs, directories, technical notes, maps |
-| Pre-Web discussion & information systems | 1980 – 1993 | Usenet, Gopher, early FTP archives |
-| Birth of the World Wide Web | 1989 – 1994 | CERN first site, SLAC first US server, early announcements |
-| Transition to public Web | 1993 – 1996 | Public Web transition and early public servers |
+| ARPANET / early packet networking | 1960–1979 | Packet switching, ARPA/NPL research, IMPs, RFCs and early directories |
+| ARPANET expansion | 1970–1979 | NCP, email, FTP, early network communities and distributed computing |
+| Network communities | 1980–1989 | TCP/IP, Usenet, BITNET, UUCP, DNS, mailing lists and BBS systems |
+| Birth and public emergence of the Web | 1989–1996 | CERN, SLAC/SPIRES, Gopher, Mosaic, HTTP, HTML and early public servers |
 
-Modern web-scale crawls (Common Crawl, Wayback from ~1996) are out of scope here; they belong in the primary catalog.
+The surviving record is incomplete. Dates, captures, and rights claims must retain their evidence and precision.
 
 ## Priority Sources
 
-| Priority | Source | Why it matters |
-|----------|--------|----------------|
-| 1 | RFC Series (1969–) | Continuous technical design record of the Internet |
-| 2 | Early Usenet archives (esp. UTZOO 1981–1991) | Pre-Web conversational corpus |
-| 3 | CERN first website reconstructions | Origin of the World Wide Web |
-| 4 | SLAC / SPIRES early Web (1991–) | First Web server outside Europe |
-| 5 | ARPANET directories & technical documents | Host lists, topology, operational context |
-| 6 | Gopher archives | Pre-Web distributed information system |
-| 7 | Early Web announcements & mailing lists | www-talk, alt.hypertext, etc. |
+| Source | Discovery purpose |
+|---|---|
+| RFC Editor | RFC metadata and original technical documents |
+| Internet Archive | Historical web captures, books, software and media |
+| Common Crawl | Large-scale web crawl indexes and metadata |
+| Wikidata | Historical entity and relationship metadata |
+| HathiTrust / Library of Congress / Europeana | Bibliographic and cultural heritage discovery |
+| CERN / SLAC / university archives | Early Web and research network materials |
+| Usenet / Gopher / FTP archives | Pre-Web communication and distributed information |
+| HTTP Archive / GDELT / Hugging Face | Contextual datasets and metadata where permitted |
+
+A source appearing in this inventory does not prove API access, completeness, or reuse rights.
 
 ## Quick Start
 
-- Read [docs/source-inventory.md](docs/source-inventory.md) for annotated sources.
-- Use [schemas/early_internet_metadata.json](schemas/early_internet_metadata.json) for record structure.
-- See [examples/sample_records.jsonl](examples/sample_records.jsonl) for examples (the Usenet row is explicitly a placeholder).
-- Source inventories are in `sources/`.
-- Read [docs/ACQUISITION.md](docs/ACQUISITION.md) for the acquisition CLI and safety model.
-- Read [docs/HISTORICAL_ADAPTERS.md](docs/HISTORICAL_ADAPTERS.md) for Internet Archive discovery, scanned-file catalogs, Usenet mbox normalization and Gopher menu parsing.
-
 Install locally with Python 3.10+:
 
-```sh
+\`\`\`sh
 python -m pip install -e .
 python -m preinternet.cli --help
-```
+\`\`\`
 
-Discover historical RFC metadata (metadata only; no RFC text is downloaded):
+Discover RFC metadata and Internet Archive records:
 
-```sh
+\`\`\`sh
 python -m preinternet.cli discover-rfcs --cutoff-year 1996 --output data/manifests/rfcs.jsonl
-
-# Search Internet Archive metadata for an operator-selected historical collection
 python -m preinternet.cli discover-ia --query 'identifier:utzoo*' --rows 100
-```
+\`\`\`
 
-After reviewing rights for each source, create an approved manifest and acquire from an explicitly allowlisted HTTPS host:
+Import and search metadata locally:
 
-```sh
-python -m preinternet.cli acquire approved-rfcs.jsonl --host www.rfc-editor.org --yes
-python -m preinternet.cli verify data/manifests/acquired.jsonl
-```
+\`\`\`sh
+python -m preinternet.cli catalog import data/manifests/rfcs.jsonl
+python -m preinternet.cli catalog search 'Host Software' --source rfc-editor
+python -m preinternet.cli catalog export data/manifests/catalog-export.jsonl
+\`\`\`
 
-## Architecture and Guardrails
+Acquisition remains a separate, explicitly confirmed operation. Unknown rights are not automatically approved; review the acquisition documentation and source terms before any download.
 
-The pipeline separates source discovery, metadata, rights review, acquisition, integrity verification and downstream processing. Acquisition is opt-in, host-allowlisted, HTTPS-only and size-bounded. Artifacts are stored by SHA-256 digest; manifests record acquisition provenance. Unknown rights are blocked unless the operator explicitly opts in. Restricted and blocked material is never acquired.
+## Architecture
 
-The RFC adapter is implemented first. Usenet, Gopher, CERN/SLAC and ARPANET remain source inventories until stable endpoints, collection terms and rights have been verified. The tool does not spider websites, bypass authentication, unpack archives or run OCR. OCR remains an optional external stage.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ACQUISITION.md](docs/ACQUISITION.md), and [docs/HISTORICAL_ADAPTERS.md](docs/HISTORICAL_ADAPTERS.md).
 
-This layer can feed downstream corpus systems, but it does not depend on or conflate the classical five senses with any separate five-senses software framework.
+Implemented today: RFC metadata discovery, Internet Archive metadata and scan-file discovery, local mbox and Gopher menu parsing, rights-aware HTTPS acquisition, SHA-256 object storage, and a local SQLite source-record catalog with optional FTS5 metadata search.
+
+Partially implemented or planned: common source-adapter contract, resumable API synchronization, verified rights evidence ledger, WARC capture ingestion, FTP indexes, global entity resolution, comprehensive quotas, OCR job orchestration, and large-scale performance validation. The SQLite catalog has not been benchmarked at billion-record scale.
+
+The catalog stores source records independently. It does not claim that metadata means a source file has been downloaded or that two records from different archives are the same edition.
+
+## OCR and downstream corpora
+
+The separate [OCR repository](https://github.com/ljrseals-dev/OCR) exposes a command-line pipeline that writes document Markdown, structured JSON, and a quality report. This repository does not vendor or modify OCR. A verified, versioned invocation and output-validation contract is still required before OCR jobs are marked implemented.
+
+Exports can later feed 5-Senses-Training and other research collections. The classical five senses used to organize historical books are distinct from the separate 5-Senses intelligence framework.
 
 ## License
 
-The repository's own code and documentation are MIT licensed; individual source materials retain their own licenses and rights status. The repository license does not grant rights to third-party archive contents.
+The repository's own code and documentation are MIT licensed. Individual third-party documents, scans, photographs, websites, software, and datasets retain their own rights and terms.
