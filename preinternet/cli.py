@@ -79,6 +79,7 @@ def parser()->argparse.ArgumentParser:
     run=discovery_sub.add_parser("run")
     run.add_argument("source_id"); run.add_argument("--limit",type=int,default=500)
     run.add_argument("--runtime",type=float,default=60); run.add_argument("--page-size",type=int,default=100)
+    run.add_argument("--delay",type=float); run.add_argument("--retry-limit",type=int,default=3)
     run.add_argument("--query"); run.add_argument("--cutoff-year",type=int,default=1996)
     run.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     run.add_argument("--dry-run",action="store_true",default=True,help="Validate only; this is the default")
@@ -126,7 +127,8 @@ def main(argv:list[str]|None=None)->int:
                         if not args.query: raise ValueError("--query is required for Internet Archive")
                         query["query"]=args.query
                     result=runner.run(args.source_id,query,limit=args.limit,max_runtime=args.runtime,
-                                      dry_run=not args.execute,network_authorized=args.execute)
+                                      dry_run=not args.execute,network_authorized=args.execute,
+                                      request_delay=args.delay,retry_limit=args.retry_limit)
                     print(json.dumps(result,indent=2,sort_keys=True)); return 0
                 if args.discover_command=="resume":
                     prior=store.job(args.job_id)
