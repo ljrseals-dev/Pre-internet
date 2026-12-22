@@ -33,7 +33,7 @@ class GlobalCatalogTests(unittest.TestCase):
              "title":"ARPANET RFC","description":"historical network","rights_status":"unknown",
              "provenance":{"source_url":"https://www.rfc-editor.org/rfc-index.xml"}}
         path.write_text(json.dumps(row)+"\n",encoding="utf-8")
-        result=streaming_import(self,path,"jsonl")
+        result=streaming_import(type("Store",(),{"db":self.db})(),path,"jsonl")
         self.assertEqual((result["records_seen"],result["records_imported"],result["records_rejected"]),(1,1,0))
         self.assertEqual(global_search(self.db,"ARPANET")[0]["id"],"r1")
     def test_bad_rows_are_quarantined(self):
