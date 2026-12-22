@@ -94,7 +94,7 @@ Common Crawl and Wikidata are registered as planned feasibility targets, not imp
 
 ## PRE-INTERNET-REBUILD-03: global catalog and source expansion
 
-The global registry now includes 50 source targets. Common Crawl CDXJ discovery is available through the common adapter runner; Wikidata has bounded entity search plus a local streaming JSONL/bzip2 dump reader. Both remain partial pending live source contract and integration acceptance.
+The global registry now includes 50 source targets. Common Crawl CDXJ discovery is available through the common adapter runner; Wikidata has bounded entity search plus a local streaming JSON/gzip/bzip2 dump reader. Both remain partial pending live source contract and integration acceptance.
 
 Migration 3 adds canonical entities and identifiers, website capture records, downloadable resources, deduplication candidates, streaming import job history and rejected-record quarantine.
 
