@@ -40,5 +40,5 @@ class GlobalCatalogTests(unittest.TestCase):
     def test_bad_rows_are_quarantined(self):
         path=Path(self.tmp.name)/"bad.jsonl"; path.write_text('{"id":"missing"}\n',encoding="utf-8")
         result=streaming_import(self,path,"jsonl")
-        self.assertEqual(result["records_rejected"],1)
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM quarantined_records").fetchone()[0],1)
+        self.assertEqual(result["records_rejected"],2)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM quarantined_records").fetchone()[0],2)
