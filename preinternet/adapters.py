@@ -13,6 +13,7 @@ class SourcePage:
 class SourceAdapter(ABC):
     source_id: str
     api_version: str | None = None
+    request_delay_seconds: float = 1.0
     @abstractmethod
     def describe(self) -> dict[str, Any]: ...
     @abstractmethod
