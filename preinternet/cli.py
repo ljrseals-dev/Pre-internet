@@ -10,7 +10,7 @@ from .gopher import parse_gopher_menu
 from .internet_archive import discover_items,discover_scanned_files
 from .rfc import discover_rfcs
 from .usenet import parse_mbox
-from .global_catalog import (add_downloadable_resource, export_csv, global_search, import_wikidata_dump, streaming_import)
+from .global_catalog import (add_downloadable_resource, export_csv, global_search, import_wikidata_dump, iter_jsonl, streaming_import)
 
 def load_jsonl(path:Path)->list[dict[str,Any]]:
     records=[]
@@ -156,7 +156,8 @@ def main(argv:list[str]|None=None)->int:
             with DiscoveryStore(args.db) as store:
                 if args.resources_command=="index":
                     count=0
-                    for resource in load_jsonl(args.manifest):
+                    for number,raw,resource in iter_jsonl(args.manifest):
+                        if isinstance(resource,Exception): raise ValueError(f"{args.manifest}:{number}: invalid JSON: {resource}")
                         add_downloadable_resource(store.db,resource); count+=1
                     result={"indexed":count}
                 elif args.resources_command=="list":
