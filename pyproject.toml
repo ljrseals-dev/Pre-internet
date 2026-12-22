@@ -17,3 +17,6 @@ preinternet = "preinternet.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["preinternet*"]
+
+[tool.setuptools.package-data]
+preinternet = ["*.json"]
