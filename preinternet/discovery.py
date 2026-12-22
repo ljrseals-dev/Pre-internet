@@ -129,8 +129,11 @@ class DiscoveryRunner:
                         if attempt==retry_limit: raise
                         time.sleep(min(2**attempt,30))
                 if page is None: raise RuntimeError("adapter returned no page")
+                # Do not commit a page checkpoint when its full page cannot be persisted.
+                if len(page.records) > limit-seen:
+                    break
                 normalized=[]
-                for item in page.records[:limit-seen]:
+                for item in page.records:
                     record=adapter.normalize(item); record.setdefault("source_repository",source_id); record.setdefault("rights_status","unknown")
                     record["provenance"]=dict(record.get("provenance") or {})
                     record["provenance"].update({"discovery_job_id":job,"discovered_at":utc_now(),"source_api_version":adapter.api_version,"normalization_version":1,"source_checkpoint":checkpoint})
