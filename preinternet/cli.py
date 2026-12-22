@@ -152,6 +152,18 @@ def main(argv:list[str]|None=None)->int:
                 rows=store.db.execute("SELECT source_id,status,COUNT(*) AS jobs,SUM(records_seen) AS records FROM discovery_jobs GROUP BY source_id,status ORDER BY source_id,status").fetchall()
                 print(json.dumps([dict(row) for row in rows],indent=2,sort_keys=True)); return 0
 
+        if args.command=="catalog" and args.catalog_command=="validate":
+            with DiscoveryStore(args.db) as store:
+                integrity=store.db.execute("PRAGMA integrity_check").fetchone()[0]
+                invalid=store.db.execute("SELECT COUNT(*) FROM source_records WHERE rights_status NOT IN ('unknown','metadata_only','review_required','approved','restricted','prohibited','public_domain_verified','license_verified')").fetchone()[0]
+                malformed=0
+                for row in store.db.execute("SELECT payload_json FROM source_records"):
+                    try:
+                        if not isinstance(json.loads(row["payload_json"]),dict): malformed+=1
+                    except (ValueError,TypeError): malformed+=1
+                report={"integrity_check":integrity,"invalid_rights_statuses":invalid,"malformed_payloads":malformed,"source_records":store.db.execute("SELECT COUNT(*) FROM source_records").fetchone()[0]}
+                print(json.dumps(report,indent=2,sort_keys=True))
+                return 0 if integrity=="ok" and invalid==0 and malformed==0 else 1
         if args.command=="catalog" and args.catalog_command=="migrate":
             with DiscoveryStore(args.db) as store: print(f"Schema migrated; version {store.db.execute('SELECT MAX(version) FROM schema_migrations').fetchone()[0]}")
             return 0
