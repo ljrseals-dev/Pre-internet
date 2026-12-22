@@ -62,7 +62,8 @@ def parser()->argparse.ArgumentParser:
     search=sub.add_parser("search",help="Search catalog metadata")
     search.add_argument("query",nargs="?",default=""); search.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     search.add_argument("--source"); search.add_argument("--rights"); search.add_argument("--platform"); search.add_argument("--limit",type=int,default=50)
-    sub.add_parser("migrate",help="Apply additive catalog schema migrations")
+    migrate=sub.add_parser("migrate",help="Apply additive catalog schema migrations")
+    migrate.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
     export=sub.add_parser("export",help="Export source records as JSONL")
     export.add_argument("output",type=Path); export.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
 
@@ -78,10 +79,11 @@ def parser()->argparse.ArgumentParser:
     run.add_argument("--runtime",type=float,default=60); run.add_argument("--page-size",type=int,default=100)
     run.add_argument("--query"); run.add_argument("--cutoff-year",type=int,default=1996)
     run.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
-    run.add_argument("--execute",action="store_true",help="Authorize network discovery; default is dry-run")
+    run.add_argument("--dry-run",action="store_true",default=True,help="Validate only; this is the default")
+    run.add_argument("--execute",action="store_true",help="Authorize network discovery")
     resume=discovery_sub.add_parser("resume")
     resume.add_argument("job_id"); resume.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
-    resume.add_argument("--limit",type=int,default=500); resume.add_argument("--execute",action="store_true")
+    resume.add_argument("--limit",type=int,default=500); resume.add_argument("--dry-run",action="store_true",default=True); resume.add_argument("--execute",action="store_true")
     for action in ("status","history"):
         item=discovery_sub.add_parser(action); item.add_argument("job_id" if action=="status" else "source_id")
         item.add_argument("--db",type=Path,default=Path("data/catalog/preinternet.sqlite"))
@@ -128,7 +130,7 @@ def main(argv:list[str]|None=None)->int:
                     if prior is None: raise ValueError("unknown discovery job")
                     query=json.loads(prior["query_json"])
                     result=runner.run(prior["source_id"],query,limit=args.limit,dry_run=not args.execute,
-                                      network_authorized=args.execute)
+                                      network_authorized=args.execute,resume_job_id=args.job_id)
                     print(json.dumps(result,indent=2,sort_keys=True)); return 0
                 if args.discover_command=="status":
                     result=store.job(args.job_id)
