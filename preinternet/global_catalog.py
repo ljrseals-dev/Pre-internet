@@ -143,12 +143,14 @@ def import_wikidata_dump(store, path: Path|str, *, limit=10000, batch_size=100, 
     if not target.is_file() or limit<1 or not 1<=batch_size<=1000: raise ValueError("invalid dump path, limit or batch size")
     stat=target.stat(); snapshot={"path":str(target),"size":stat.st_size,"mtime_ns":stat.st_mtime_ns}
     source_id="wikidata-dump"
+    import hashlib
+    checkpoint_key=f"{source_id}:{hashlib.sha256(str(target).encode()).hexdigest()}"
     if resume_job_id:
         job=store.job(resume_job_id)
         if not job or job["source_id"]!=source_id: raise ValueError("resume job does not match Wikidata dump")
         query=json.loads(job["query_json"])
         if any(query.get(k)!=v for k,v in snapshot.items()): raise ValueError("dump file changed since the checkpoint was created")
-        checkpoint=store.checkpoint(source_id) or {}
+        checkpoint=store.checkpoint(source_id,checkpoint_key) or {}
         if any(checkpoint.get(k)!=v for k,v in snapshot.items()): raise ValueError("dump checkpoint belongs to a different file snapshot")
         job_id=resume_job_id
         with store.db: store.db.execute("UPDATE discovery_jobs SET status='running',finished_at=NULL,error=NULL WHERE job_id=?",(job_id,))
@@ -166,7 +168,7 @@ def import_wikidata_dump(store, path: Path|str, *, limit=10000, batch_size=100, 
                                          "dump_snapshot_size":stat.st_size,"dump_mtime_ns":stat.st_mtime_ns})
             batch.append(record); seen+=1; last_offset=next_offset; last_line=absolute_line
             if len(batch)>=batch_size:
-                store.persist_page(job_id,source_id,batch,{**snapshot,"offset":last_offset,"line_number":last_line})
+                store.persist_page(job_id,source_id,batch,{**snapshot,"offset":last_offset,"line_number":last_line},checkpoint_key=checkpoint_key)
                 batch=[]
             if seen>=limit: break
         if batch:
@@ -174,7 +176,7 @@ def import_wikidata_dump(store, path: Path|str, *, limit=10000, batch_size=100, 
         status="bounded" if seen>=limit else "completed"
         store.finish_job(job_id,status)
         return {"job_id":job_id,"source_id":source_id,"status":status,"records_seen":seen,
-                "checkpoint":store.checkpoint(source_id)}
+                "checkpoint":store.checkpoint(source_id,checkpoint_key)}
     except Exception as exc:
         store.finish_job(job_id,"failed",str(exc)); raise
 
