@@ -58,7 +58,7 @@
       "priority": "high",
       "homepage": "https://commoncrawl.org/",
       "api_documentation": "https://www.commoncrawl.org/cdxj-index",
-      "status": "implemented",
+      "status": "partial",
       "terms_url": "https://www.commoncrawl.org/terms-of-use",
       "rights_review_required": true,
       "description": "Common Crawl historical metadata discovery source.",
