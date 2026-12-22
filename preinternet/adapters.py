@@ -37,11 +37,14 @@ class RfcEditorAdapter(SourceAdapter):
         from .rfc import discover_rfcs
         self.validate_configuration(query)
         offset = int((checkpoint or {}).get("offset", 0))
-        records = discover_rfcs(cutoff_year=int(query.get("cutoff_year", 1996)), timeout=float(query.get("timeout", 30)))
+        cutoff_year=int(query.get("cutoff_year",1996))
+        if checkpoint and checkpoint.get("cutoff_year") not in (None,cutoff_year):
+            raise ValueError("RFC checkpoint belongs to a different cutoff year")
+        records = discover_rfcs(cutoff_year=cutoff_year, timeout=float(query.get("timeout", 30)))
         size = min(int(query.get("page_size", 100)), int(query.get("_remaining_limit", query.get("page_size", 100))))
         page = records[offset:offset+size]
         end = offset + len(page)
-        return SourcePage(page, {"offset": end}, end >= len(records))
+        return SourcePage(page, {"offset": end,"cutoff_year":cutoff_year}, end >= len(records))
     def normalize(self, record): return dict(record)
 
 class InternetArchiveAdapter(SourceAdapter):
@@ -54,10 +57,14 @@ class InternetArchiveAdapter(SourceAdapter):
     def discover(self, query, checkpoint=None):
         from .internet_archive import discover_items
         self.validate_configuration(query)
+        import hashlib
         page_no = int((checkpoint or {}).get("page", 1))
+        fingerprint=hashlib.sha256(str(query["query"]).encode()).hexdigest()
+        if checkpoint and checkpoint.get("query_fingerprint") not in (None,fingerprint):
+            raise ValueError("Internet Archive checkpoint belongs to a different query")
         size = min(int(query.get("page_size", 100)), int(query.get("_remaining_limit", query.get("page_size", 100))))
         records = discover_items(str(query["query"]), rows=size, page=page_no, timeout=float(query.get("timeout", 30)))
-        return SourcePage(records, {"page": page_no+1}, len(records) < size)
+        return SourcePage(records, {"page": page_no+1,"query_fingerprint":fingerprint}, len(records) < size)
     def normalize(self, record): return dict(record)
 
 
