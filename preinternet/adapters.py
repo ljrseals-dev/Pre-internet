@@ -38,7 +38,7 @@ class RfcEditorAdapter(SourceAdapter):
         self.validate_configuration(query)
         offset = int((checkpoint or {}).get("offset", 0))
         records = discover_rfcs(cutoff_year=int(query.get("cutoff_year", 1996)), timeout=float(query.get("timeout", 30)))
-        size = int(query.get("page_size", 100))
+        size = min(int(query.get("page_size", 100)), int(query.get("_remaining_limit", query.get("page_size", 100))))
         page = records[offset:offset+size]
         end = offset + len(page)
         return SourcePage(page, {"offset": end}, end >= len(records))
@@ -55,7 +55,7 @@ class InternetArchiveAdapter(SourceAdapter):
         from .internet_archive import discover_items
         self.validate_configuration(query)
         page_no = int((checkpoint or {}).get("page", 1))
-        size = int(query.get("page_size", 100))
+        size = min(int(query.get("page_size", 100)), int(query.get("_remaining_limit", query.get("page_size", 100))))
         records = discover_items(str(query["query"]), rows=size, page=page_no, timeout=float(query.get("timeout", 30)))
         return SourcePage(records, {"page": page_no+1}, len(records) < size)
     def normalize(self, record): return dict(record)
@@ -88,6 +88,11 @@ class CommonCrawlAdapter(SourceAdapter):
         from .acquisition import AcquisitionError, _safe_request
         self.validate_configuration(query)
         page = int((checkpoint or {}).get("page", 0))
+        record_offset = int((checkpoint or {}).get("record_offset", 0))
+        fingerprint = hashlib.sha256(query["url"].encode()).hexdigest()
+        if checkpoint and (checkpoint.get("crawl_id") not in (None, query["crawl_id"]) or
+                           checkpoint.get("query_fingerprint") not in (None, fingerprint)):
+            raise ValueError("Common Crawl checkpoint belongs to a different crawl or URL query")
         params = {"url": query["url"], "output": "json",
                   "pageSize": str(query.get("page_size", 5)), "page": str(page)}
         for key in ("filter", "matchType", "from", "to"):
@@ -97,11 +102,11 @@ class CommonCrawlAdapter(SourceAdapter):
             with _safe_request(endpoint, {"index.commoncrawl.org"}, float(query.get("timeout", 30))) as response:
                 raw = response.read(8 * 1024 * 1024 + 1)
         except AcquisitionError as exc:
-            # The CDX service uses 404 for a query with no captures.
-            if "404" in str(exc): return SourcePage([], {"page": page + 1}, True)
+            if "404" in str(exc): return SourcePage([], {"page": page + 1, "record_offset": 0,
+                "crawl_id": query["crawl_id"], "query_fingerprint": fingerprint}, True)
             raise
         if len(raw) > 8 * 1024 * 1024: raise ValueError("Common Crawl page exceeded 8 MiB")
-        records = []
+        rows = []
         for line_no, line in enumerate(raw.decode("utf-8").splitlines(), 1):
             if not line.strip(): continue
             try: row = json.loads(line)
@@ -114,11 +119,20 @@ class CommonCrawlAdapter(SourceAdapter):
             if not str(row["offset"]).isdigit() or not str(row["length"]).isdigit():
                 raise ValueError("CDXJ WARC locator is invalid")
             row["crawl"] = query["crawl_id"]
-            records.append(row)
-        next_page = page + 1
-        return SourcePage(records, {"page": next_page, "crawl_id": query["crawl_id"],
-                                    "query_fingerprint": hashlib.sha256(query["url"].encode()).hexdigest()},
-                          len(records) == 0)
+            rows.append(row)
+        if record_offset > len(rows): raise ValueError("Common Crawl page replay offset exceeds returned page")
+        if not rows:
+            return SourcePage([], {"page": page + 1, "record_offset": 0,
+                "crawl_id": query["crawl_id"], "query_fingerprint": fingerprint}, True)
+        batch_size = min(int(query.get("record_batch_size", 100)),
+                         int(query.get("_remaining_limit", query.get("record_batch_size", 100))))
+        if batch_size < 1: raise ValueError("remaining record limit must be positive")
+        selected = rows[record_offset:record_offset + batch_size]
+        next_offset = record_offset + len(selected)
+        next_page = page + 1 if next_offset >= len(rows) else page
+        next_record_offset = 0 if next_page != page else next_offset
+        return SourcePage(selected, {"page": next_page, "record_offset": next_record_offset,
+            "crawl_id": query["crawl_id"], "query_fingerprint": fingerprint}, False)
 
     def normalize(self, row):
         import hashlib
@@ -165,9 +179,10 @@ class WikidataAdapter(SourceAdapter):
         from .acquisition import _safe_request
         self.validate_configuration(query)
         offset = int((checkpoint or {}).get("continue", 0))
+        result_limit=min(int(query.get("page_size",50)),int(query.get("_remaining_limit",query.get("page_size",50))))
         params = {"action":"wbsearchentities", "search":query["search"],
                   "language":query.get("language","en"), "type":"item",
-                  "limit":str(query.get("page_size",50)), "continue":str(offset), "format":"json"}
+                  "limit":str(result_limit), "continue":str(offset), "format":"json"}
         endpoint = "https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(params)
         with _safe_request(endpoint, {"www.wikidata.org"}, float(query.get("timeout",30))) as response:
             raw = response.read(4 * 1024 * 1024 + 1)
@@ -181,7 +196,10 @@ class WikidataAdapter(SourceAdapter):
             if not isinstance(row,dict) or not isinstance(row.get("id"),str): continue
             records.append(row)
         next_offset=offset+len(rows)
-        complete=len(rows)<int(query.get("page_size",50)) or next_offset>=10000
+        prior=checkpoint or {}
+        if prior and (prior.get("search") not in (None,query["search"]) or prior.get("language") not in (None,query.get("language","en"))):
+            raise ValueError("Wikidata checkpoint belongs to a different search or language")
+        complete=len(rows)<result_limit or next_offset>=10000
         return SourcePage(records, {"continue":next_offset, "search":query["search"],
                                     "language":query.get("language","en")}, complete)
 
