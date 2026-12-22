@@ -91,7 +91,7 @@ def discover_items(query: str, *, rows: int = 100, page: int = 1, timeout: float
                 "license": None,
                 "notes": "Search result only. Review item-level and file-level rights before acquisition."
             },
-            "extra": {"archive_identifier": identifier, "item_metadata_url": f"{METADATA_BASE}{identifier}", "mediatype": doc.get("mediatype"), "search_query": query}
+            "extra": {"archive_identifier": identifier, "item_metadata_url": f"{METADATA_BASE}{identifier}", "mediatype": doc.get("mediatype"), "search_query": query, "published_date_original": doc.get("date")}
         })
     return records
 
@@ -168,6 +168,6 @@ def discover_scanned_files(identifier: str, *, timeout: float = 30.0) -> list[di
                 "license": metadata.get("licenseurl"),
                 "notes": "File-level rights and terms require review; license metadata is retained as a claim, not approval."
             },
-            "extra": {"archive_identifier": identifier, "archive_filename": name, "archive_format": item.get("format"), "source_file_md5": item.get("md5"), "ocr_candidate": True}
+            "extra": {"archive_identifier": identifier, "archive_filename": name, "archive_format": item.get("format"), "source_file_md5": item.get("md5"), "ocr_candidate": True, "published_date_original": metadata.get("date")}
         })
     return records
