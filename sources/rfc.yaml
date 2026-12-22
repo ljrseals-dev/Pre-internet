@@ -1,0 +1,57 @@
+# RFC Series inventory (core early-internet technical record)
+
+source:
+  id: rfc-editor
+  name: RFC Editor / RFC Series
+  priority: 1
+  platform: rfc
+  base_url: "https://www.rfc-editor.org"
+  index_url: "https://www.rfc-editor.org/rfc-index.html"
+  search_url: "https://www.rfc-editor.org/search/rfc_search.php"
+  rights_status_default: public_domain
+  notes: |
+    Continuous series beginning 1969. Stable text URLs.
+    Preferred bulk source for clean technical English and protocol history.
+
+key_early_rfcs:
+  - number: 1
+    date: "1969-04-07"
+    title: "Host Software"
+    url: "https://www.rfc-editor.org/rfc/rfc1.txt"
+  - number: 2
+    date: "1969-04-09"
+    title: "Host software"
+    url: "https://www.rfc-editor.org/rfc/rfc2.txt"
+  - number: 675
+    date: "1974-12"
+    title: "Specification of Internet Transmission Control Program"
+    url: "https://www.rfc-editor.org/rfc/rfc675.txt"
+  - number: 791
+    date: "1981-09"
+    title: "Internet Protocol"
+    url: "https://www.rfc-editor.org/rfc/rfc791.txt"
+  - number: 793
+    date: "1981-09"
+    title: "Transmission Control Protocol"
+    url: "https://www.rfc-editor.org/rfc/rfc793.txt"
+  - number: 822
+    date: "1982-08"
+    title: "Standard for the format of ARPA Internet text messages"
+    url: "https://www.rfc-editor.org/rfc/rfc822.txt"
+  - number: 1034
+    date: "1987-11"
+    title: "Domain names - concepts and facilities"
+    url: "https://www.rfc-editor.org/rfc/rfc1034.txt"
+  - number: 1035
+    date: "1987-11"
+    title: "Domain names - implementation and specification"
+    url: "https://www.rfc-editor.org/rfc/rfc1035.txt"
+  - number: 2555
+    date: "1999-04-07"
+    title: "30 Years of RFCs"
+    url: "https://www.rfc-editor.org/rfc/rfc2555.txt"
+
+access:
+  bulk: "Individual RFCs via predictable URLs; full index available"
+  formats: ["txt", "html", "pdf"]
+  recommended_ingestion: "Start with rfc-index, then fetch text versions for all RFCs up to a chosen cutoff (e.g. 1995 or 2000) for the historical layer"

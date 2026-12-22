@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Data
+data/
+*.parquet
+*.warc*
+*.mbox
+*.db
+*.sqlite
+*.duckdb
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.log
+.cache/
+.env

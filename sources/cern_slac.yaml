@@ -1,0 +1,49 @@
+# CERN first website + SLAC first non-European server
+
+cern:
+  id: cern-first-site
+  name: CERN World Wide Web origin
+  priority: 3
+  platform: website
+  rights_status_default: public_domain
+  key_urls:
+    restored_first_site: "https://info.cern.ch/"
+    project_history: "http://info.cern.ch/hypertext/WWW/History.html"
+    cern_birth_of_web: "https://home.cern/science/computing/birth-web"
+    short_history: "https://home.cern/science/computing/birth-web/short-history-web"
+    web30_history: "https://web30.web.cern.ch/web-history.html"
+    tbl_history: "https://www.w3.org/People/Berners-Lee/History.html"
+  milestones:
+    - date: "1989-03"
+      event: "First project proposal"
+    - date: "1990-11"
+      event: "Reformulated proposal with Robert Cailliau"
+    - date: "1990-12"
+      event: "First server + browser running on NeXT at CERN"
+    - date: "1991-08"
+      event: "Public announcements on Usenet"
+    - date: "1993-04-30"
+      event: "WWW software placed in public domain"
+  notes: |
+    Earliest complete recovered site is a 1992 version.
+    Original 1990 server disk image is believed lost.
+    Extremely high historical value, very low volume.
+
+slac:
+  id: slac-first-us-server
+  name: SLAC SPIRES – first Web server outside Europe
+  priority: 4
+  platform: website
+  rights_status_default: unknown
+  key_urls:
+    chronology: "https://ahro.slac.stanford.edu/wwwslac-exhibit/early-web-chronology-and-documents-1991-1994"
+  milestones:
+    - date: "1991-12-12"
+      event: "First Web server outside Europe operational (SPIRES)"
+    - date: "1991-12-13"
+      event: "Announced by Tim Berners-Lee on www-talk / www-interest"
+    - date: "1993-06"
+      event: "SPIRES-HEP full-text service made public via Web"
+  notes: |
+    Important bridge between pre-Web scientific databases and the early Web.
+    Surviving documentation is limited but well-curated by SLAC Archives.

@@ -1,0 +1,38 @@
+# ARPANET documents + Gopher archives
+
+arpanet_documents:
+  id: arpanet-docs
+  name: ARPANET directories, maps, technical documents
+  priority: 5
+  platform: arpanet-document
+  rights_status_default: unknown
+  collections:
+    - name: "DigiBarn ARPANET Directory materials"
+      url: "https://archive.org/details/digibarn-documents-arpanet-directory-1977-82-85-info"
+      contents: "Directories (1977, 1982) and information booklet (1985); host lists, user directories, early addressing"
+    - name: "Internet Archive ARPANET text collections"
+      notes: "Materials gathered for historical research (e.g. Where Wizards Stay Up Late)"
+    - name: "UCLA special collections"
+      notes: "Leonard Kleinrock, Lawrence Roberts, Michael Wingfield papers; Network Measurement Center docs"
+  recommended_use: |
+    OCR scanned PDFs/images for full-text.
+    Extract host names, user lists, topology notes into structured metadata.
+    High value for understanding early network scale and naming.
+
+gopher:
+  id: gopher-archives
+  name: Gopherspace archives
+  priority: 6
+  platform: gopher
+  rights_status_default: unknown
+  notable_effort:
+    name: "Gopherbot 2007 crawl"
+    approximate_size: "~40 GB / ~780k documents at time of crawl"
+    notes: |
+      Attempted comprehensive snapshot of remaining Gopher servers.
+      Torrents and mirrors have appeared on ibiblio and Internet Archive over the years.
+      Search current web for accessible copies of the 2007 archive.
+  metadata_notes: |
+    Treat Gopher selectors and menu hierarchies as first-class.
+    content_type typically text or simple menu structures.
+    Valuable parallel pre-Web information architecture.

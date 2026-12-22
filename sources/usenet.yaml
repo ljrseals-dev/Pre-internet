@@ -1,0 +1,47 @@
+# Early Usenet archives
+
+source:
+  id: early-usenet
+  name: Early Usenet (UTZOO + successor collections)
+  priority: 2
+  platform: usenet
+  rights_status_default: unknown   # review per collection / jurisdiction
+  notes: |
+    Largest surviving pre-Web conversational corpus.
+    UTZOO covers ~1981–1991; later projects expand coverage dramatically.
+
+utzoo:
+  description: "Henry Spencer / University of Toronto NetNews archive"
+  coverage: "approx 1981-02 to 1991-06"
+  original_medium: "141 magnetic tapes"
+  notes: |
+    Core early collection. Later mirrored and ingested by multiple projects.
+    Search public web for current accessible mirrors or derivative databases.
+    Message-ID is the primary deduplication key.
+
+modern_expanded_collections:
+  - name: "Large searchable Usenet archives (post-UTZOO expansions)"
+    approximate_scale: "hundreds of millions to >1 billion posts reported in public write-ups"
+    coverage_notes: "1980s through 2020s depending on project"
+    fields_of_interest:
+      - newsgroup
+      - message_id
+      - from
+      - date
+      - subject
+      - references
+      - body
+      - path
+
+recommended_metadata_mapping:
+  platform: usenet
+  content_type: text
+  social_metadata:
+    message_id: "Message-ID header"
+    newsgroup: "Newsgroups header (or primary group)"
+    author_handle: "From header"
+    subject: "Subject header"
+    parent_id: "derived from References / In-Reply-To"
+  provenance:
+    source_url: "URL of the archive or dump used"
+    notes: "Record which tape/spool/mbox collection the post came from when known"
