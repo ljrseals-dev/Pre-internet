@@ -7,8 +7,8 @@
   "properties": {
     "id": { "type": "string", "minLength": 1 },
     "domain": { "type": ["string", "null"] },
-    "url": { "type": "string", "format": "uri" },
-    "canonical_url": { "type": ["string", "null"], "format": "uri" },
+    "url": { "type": "string", "minLength": 1 },
+    "canonical_url": { "type": ["string", "null"] },
     "source_repository": { "type": "string", "minLength": 1 },
     "platform": { "type": "string", "enum": ["rfc", "usenet", "gopher", "website", "arpanet-document", "mailing-list", "other"] },
     "content_type": { "type": "string" },
@@ -49,7 +49,7 @@
       "type": "object",
       "required": ["source_url"],
       "properties": {
-        "source_url": { "type": "string", "format": "uri" },
+        "source_url": { "type": "string", "minLength": 1 },
         "captured_by": { "type": ["string", "null"] },
         "license": { "type": ["string", "null"] },
         "notes": { "type": ["string", "null"] },
