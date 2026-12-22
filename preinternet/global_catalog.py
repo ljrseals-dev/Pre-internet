@@ -106,6 +106,9 @@ def add_downloadable_resource(db, resource: dict) -> str:
     if resource.get("size_bytes") is not None and (not isinstance(resource["size_bytes"],int) or resource["size_bytes"]<0): raise ValueError("size_bytes must be non-negative")
     rights=resource.get("rights_status","unknown")
     if rights not in {"unknown","metadata_only","review_required","approved","restricted","prohibited","public_domain_verified","license_verified"}: raise ValueError("invalid rights status")
+    rights_evidence=resource.get("rights_evidence",[])
+    if rights in {"approved","public_domain_verified","license_verified"} and not rights_evidence:
+        raise ValueError("verified or approved resource rights require supporting evidence")
     rid=resource.get("resource_id") or str(uuid.uuid5(uuid.NAMESPACE_URL,f'{resource["source_id"]}:{resource["source_record_id"]}:{resource["original_url"]}'))
     with db:
         db.execute("""INSERT INTO downloadable_resources VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -119,7 +122,7 @@ def add_downloadable_resource(db, resource: dict) -> str:
          resource.get("format"),resource.get("mime_type"),resource.get("size_bytes"),resource.get("compression"),
          resource.get("checksum"),resource.get("checksum_algorithm"),resource.get("language"),
          resource.get("availability_status","unknown"),resource.get("acquisition_status","not_acquired"),rights,
-         json.dumps(resource.get("rights_evidence",[]),sort_keys=True),resource.get("discovered_at") or utc_now(),
+         json.dumps(rights_evidence,sort_keys=True),resource.get("discovered_at") or utc_now(),
          resource.get("last_verified_at"),json.dumps(resource["provenance"],sort_keys=True)))
     return rid
 
@@ -253,6 +256,9 @@ def streaming_import(catalog, path: Path|str, fmt: str, quarantine: bool=True) -
                 if not isinstance(row.get("provenance"),dict) or not isinstance(row["provenance"].get("source_url"),str): raise ValueError("provenance.source_url required")
                 rights=row.get("rights_status","unknown")
                 if rights not in {"unknown","metadata_only","review_required","approved","restricted","prohibited","public_domain_verified","license_verified"}: raise ValueError("invalid rights_status")
+                decision=row.get("rights_decision") or {}
+                if rights in {"approved","public_domain_verified","license_verified"} and (decision.get("status")!=rights or not decision.get("reviewer") or not decision.get("evidence")):
+                    raise ValueError("approved or verified rights require a matching evidence-backed rights_decision")
                 with catalog.db:
                     src,rid=row["source_repository"],row["id"]
                     old=catalog.db.execute("SELECT first_seen_at FROM source_records WHERE source_id=? AND source_record_id=?",(src,rid)).fetchone()
