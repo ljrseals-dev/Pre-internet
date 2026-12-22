@@ -258,6 +258,7 @@ def streaming_import(catalog, path: Path|str, fmt: str, quarantine: bool=True, b
                            (job,str(path),digest,fmt,"running",now))
     seen=imported=rejected=0
     pending=[]; rejected_pending=[]
+    has_fts=catalog.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='source_records_fts'").fetchone() is not None
     def flush():
         nonlocal imported,rejected
         if not pending and not rejected_pending: return
@@ -273,6 +274,9 @@ def streaming_import(catalog, path: Path|str, fmt: str, quarantine: bool=True, b
                 (src,rid,row.get("title"),row.get("description"),row.get("platform"),row.get("published_at"),row.get("rights_status","unknown"),
                  row.get("download_status","pending"),row.get("ocr_status","not_processed"),
                  json.dumps(row,ensure_ascii=False,sort_keys=True),first,utc_now()))
+                if has_fts:
+                    catalog.db.execute("DELETE FROM source_records_fts WHERE source_id=? AND source_record_id=?",(src,rid))
+                    catalog.db.execute("INSERT INTO source_records_fts VALUES(?,?,?,?)",(src,rid,row.get("title") or "",row.get("description") or ""))
             if quarantine:
                 for number,raw,error in rejected_pending:
                     catalog.db.execute("INSERT INTO quarantined_records(job_id,record_number,raw_record,error,quarantined_at) VALUES(?,?,?,?,?)",
